@@ -584,7 +584,9 @@
 				MACOSX_DEPLOYMENT_TARGET = 13.0;
 				MARKETING_VERSION = 2.0.4;
 				OTHER_LDFLAGS = (
-					"-lc++\n-lc++",
+					"-lc++",
+					"-framework",
+					UniformTypeIdentifiers,
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.tuyenmai.openkey;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -611,7 +613,9 @@
 				MACOSX_DEPLOYMENT_TARGET = 13.0;
 				MARKETING_VERSION = 2.0.4;
 				OTHER_LDFLAGS = (
-					"-lc++\n-lc++",
+					"-lc++",
+					"-framework",
+					UniformTypeIdentifiers,
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.tuyenmai.openkey;
 				PRODUCT_NAME = "$(TARGET_NAME)";
