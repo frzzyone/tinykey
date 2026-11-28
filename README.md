@@ -1,7 +1,9 @@
 
 # [OpenKey](http://open-key.org)
-### [Download bản mới nhất](https://github.com/tuyenvm/OpenKey/releases)
-[![GitHub release](https://img.shields.io/github/v/release/tuyenvm/OpenKey.svg)](https://github.com/tuyenvm/OpenKey/releases/latest)
+### [Download bản mới nhất](https://github.com/frzzyone/OpenKey/releases)
+[![GitHub release](https://img.shields.io/github/v/release/frzzyone/OpenKey.svg)](https://github.com/frzzyone/OpenKey/releases/latest)
+
+> Bản fork tiếp tục phát triển OpenKey cho macOS mới (Ventura 13 trở lên, kể cả Tahoe), dựa trên [OpenKey](https://github.com/tuyenvm/OpenKey) của Mai Vũ Tuyên.
 
 ### Open source Vietnamese Input App for macOS - Bộ gõ tiếng Việt nguồn mở cho macOS.
 Bộ gõ tiếng Việt mới cho macOS, sử dụng kỹ thuật `Backspace`. Loại bỏ lỗi gạch chân khó chịu ở bộ gõ mặc định. Hoàn toàn miễn phí và là nguồn mở, luôn cập nhật và phát triển.
@@ -60,31 +62,17 @@ Bộ gõ tiếng Việt mới cho macOS, sử dụng kỹ thuật `Backspace`. L
 [Changelog](https://github.com/tuyenvm/OpenKey/blob/master/CHANGELOG.md)
 
 ## Cài đặt:
+**Cài bằng Homebrew:**
+```
+brew install --cask frzzyone/tap/openkey
+```
+Cập nhật: `brew upgrade --cask openkey`
+
 **Cài đặt thủ công:**  
-Tải bản OpenKey mới nhất từ [đây](https://github.com/tuyenvm/OpenKey/releases/latest), mở file `dmg` ra rồi kéo thả `OpenKey.app` vào thư mục `Application`.
-
-**Cài bằng Homebrew:** (by nhymxu)  
-Nếu chưa cài Homebrew, mở terminal, nhập:
-```
-$ /usr/bin/ruby -e "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/master/install)"
-```
-
-Kiểm tra phiên bản OpenKey:
-```
-$ brew info --cask openkey
-```
-Gõ lệnh sau để homebrew tự cài OpenKey cho bạn:
-```
-$ brew install --cask openkey
-```
-
-Để update phiên bản mới nhất của OpenKey
-```
-$ brew upgrade --cask openkey
-```
+Tải `OpenKey.zip` mới nhất từ [đây](https://github.com/frzzyone/OpenKey/releases/latest), giải nén rồi kéo thả `OpenKey.app` vào thư mục `Applications`.
 
 ## Note - Lưu ý:
-OpenKey cần cấp quyền, vào *System Preferences -> Security & Privacy -> Accessibility*, kích hoạt `OpenKey.app`. **Không tắt nó khi đang dùng OpenKey**.
+OpenKey cần cấp quyền, vào *System Settings → Privacy & Security → Accessibility*, kích hoạt `OpenKey.app`. **Không tắt nó khi đang dùng OpenKey**.
 ![Guide](https://raw.githubusercontent.com/tuyenvm/tuyenvm.github.io/master/images/openkey-guide.png "Accessibility").
 
 ## Tác giả
