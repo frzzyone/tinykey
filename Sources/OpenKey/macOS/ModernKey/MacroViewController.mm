@@ -20,7 +20,7 @@
 @implementation MacroViewController{
     vector<vector<Uint32>> keys;
     vector<string> macroText;
-    vector<string> macroContent;
+    vector<string> macroContents;
 }
 
 - (void)viewDidLoad {
@@ -34,11 +34,11 @@
     self.AutoCapsMacro.state = vAutoCapsMacro ? NSControlStateValueOn : NSControlStateValueOff;
     
     //load data
-    getAllMacro(keys, macroText, macroContent);
+    getAllMacro(keys, macroText, macroContents);
 }
 
 -(void)saveAndReload {
-    getAllMacro(keys, macroText, macroContent);
+    getAllMacro(keys, macroText, macroContents);
     [self.tableView reloadData];
     
     vector<Byte> macroData;
@@ -161,14 +161,14 @@
     } else if (tableColumn == tableView.tableColumns[1]) {
         cellId = @"ContentCell";
         v = [tableView makeViewWithIdentifier:cellId owner:self];
-        [v.textField setStringValue:[NSString stringWithUTF8String:macroContent[row].c_str()]];
+        [v.textField setStringValue:[NSString stringWithUTF8String:macroContents[row].c_str()]];
     }
     return v;
 }
 
 - (BOOL)tableView:(NSTableView *)tableView shouldSelectRow:(NSInteger)row {
     [self.macroName setStringValue:[NSString stringWithUTF8String:macroText[row].c_str()]];
-    [self.macroContent setStringValue:[NSString stringWithUTF8String:macroContent[row].c_str()]];
+    [self.macroContent setStringValue:[NSString stringWithUTF8String:macroContents[row].c_str()]];
     [self.buttonAdd setTitle:MACRO_EDIT_TEXT];
     return YES;
 }

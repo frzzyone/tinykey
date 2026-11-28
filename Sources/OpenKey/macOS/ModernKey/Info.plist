@@ -30,8 +30,6 @@
 	<false/>
 	<key>LSUIElement</key>
 	<true/>
-	<key>NSAppleEventsUsageDescription</key>
-	<string>Used for keyboard</string>
 	<key>NSHumanReadableCopyright</key>
 	<string>OpenKey © 2019 Tuyen Mai. OpenKey Next © 2026 frzzyone. GPL-3.0.</string>
 	<key>NSMainStoryboardFile</key>

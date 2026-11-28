@@ -304,11 +304,18 @@ private extension Bundle {
 
 @objc final class ControlPanel: NSObject {
     private static var window: NSWindow?
+    private static var tabs: NSTabViewController?
+
+    @objc static func showAbout() {
+        show()
+        tabs?.selectedTabViewItemIndex = 3
+    }
 
     @objc static func show() {
         if window == nil {
             let prefs = Prefs()
             let tabs = NSTabViewController()
+            Self.tabs = tabs
             tabs.tabStyle = .toolbar
             func add<V: View>(_ title: String, _ symbol: String, _ view: V) {
                 let host = NSHostingController(rootView: view)

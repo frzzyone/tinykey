@@ -11,17 +11,11 @@
 /* Class = "NSMenuItem"; title = "Lower"; ObjectID = "1tx-W0-xDw"; */
 "1tx-W0-xDw.title" = "Lower";
 
-/* Class = "NSButtonCell"; title = "OK"; ObjectID = "2AS-Yr-pzd"; */
-"2AS-Yr-pzd.title" = "OK";
-
 /* Class = "NSMenuItem"; title = "Raise"; ObjectID = "2h7-ER-AoG"; */
 "2h7-ER-AoG.title" = "Raise";
 
 /* Class = "NSMenuItem"; title = "Transformations"; ObjectID = "2oI-Rn-ZJC"; */
 "2oI-Rn-ZJC.title" = "Transformations";
-
-/* Class = "NSButtonCell"; title = "Option + Z"; ObjectID = "355-C4-Njz"; */
-"355-C4-Njz.title" = "Option + Z";
 
 /* Class = "NSMenu"; title = "Spelling"; ObjectID = "3IN-sU-3Bg"; */
 "3IN-sU-3Bg.title" = "Spelling";
@@ -47,20 +41,11 @@
 /* Class = "NSMenuItem"; title = "Edit"; ObjectID = "5QF-Oa-p0T"; */
 "5QF-Oa-p0T.title" = "Edit";
 
-/* Class = "NSBox"; title = "Box"; ObjectID = "5SM-Mt-ady"; */
-"5SM-Mt-ady.title" = "Box";
-
 /* Class = "NSMenuItem"; title = "Copy Style"; ObjectID = "5Vv-lz-BsD"; */
 "5Vv-lz-BsD.title" = "Copy Style";
 
 /* Class = "NSMenuItem"; title = "About OpenKey Next"; ObjectID = "5kV-Vb-QxS"; */
 "5kV-Vb-QxS.title" = "About OpenKey Next";
-
-/* Class = "NSTextFieldCell"; title = "Mai Vũ Tuyên © 2019"; ObjectID = "630-DT-XcR"; */
-"630-DT-XcR.title" = "Mai Vũ Tuyên © 2019";
-
-/* Class = "NSTextFieldCell"; title = "Ứng dụng đang hoạt động"; ObjectID = "6Sy-RY-IXj"; */
-"6Sy-RY-IXj.title" = "Ứng dụng đang hoạt động";
 
 /* Class = "NSMenuItem"; title = "Redo"; ObjectID = "6dh-zS-Vam"; */
 "6dh-zS-Vam.title" = "Redo";
@@ -68,17 +53,8 @@
 /* Class = "NSMenuItem"; title = "Correct Spelling Automatically"; ObjectID = "78Y-hA-62v"; */
 "78Y-hA-62v.title" = "Correct Spelling Automatically";
 
-/* Class = "NSButtonCell"; title = "Kiểm tra chính tả"; ObjectID = "7Er-ll-Fkc"; */
-"7Er-ll-Fkc.title" = "Kiểm tra chính tả";
-
-/* Class = "NSWindow"; title = "Giới thiệu"; ObjectID = "8ft-jm-pO3"; */
-"8ft-jm-pO3.title" = "Giới thiệu";
-
 /* Class = "NSMenu"; title = "Writing Direction"; ObjectID = "8mr-sm-Yjd"; */
 "8mr-sm-Yjd.title" = "Writing Direction";
-
-/* Class = "NSButtonCell"; title = "Thử lại"; ObjectID = "9Fn-rM-EZd"; */
-"9Fn-rM-EZd.title" = "Thử lại";
 
 /* Class = "NSMenuItem"; title = "Substitutions"; ObjectID = "9ic-FL-obx"; */
 "9ic-FL-obx.title" = "Substitutions";
@@ -97,9 +73,6 @@
 
 /* Class = "NSMenuItem"; title = "Save As…"; ObjectID = "Bw7-FT-i3A"; */
 "Bw7-FT-i3A.title" = "Save As…";
-
-/* Class = "NSButtonCell"; title = "Kết thúc"; ObjectID = "CNG-WA-ntA"; */
-"CNG-WA-ntA.title" = "Kết thúc";
 
 /* Class = "NSMenuItem"; title = "Close"; ObjectID = "DVo-aG-piG"; */
 "DVo-aG-piG.title" = "Close";
@@ -152,9 +125,6 @@
 /* Class = "NSMenuItem"; title = "Open…"; ObjectID = "IAo-SY-fd9"; */
 "IAo-SY-fd9.title" = "Open…";
 
-/* Class = "NSWindow"; title = "OpenKey 1.0 - Bộ gõ Tiếng Việt"; ObjectID = "IQv-IB-iLA"; */
-"IQv-IB-iLA.title" = "OpenKey 1.0 - Bộ gõ Tiếng Việt";
-
 /* Class = "NSMenuItem"; title = "Justify"; ObjectID = "J5U-5w-g23"; */
 "J5U-5w-g23.title" = "Justify";
 
@@ -166,9 +136,6 @@
 
 /* Class = "NSMenuItem"; title = "Show All"; ObjectID = "Kd2-mp-pUS"; */
 "Kd2-mp-pUS.title" = "Show All";
-
-/* Class = "NSTextFieldCell"; title = "Bạn chưa cấp quyền cho ứng dụng hoạt động!"; ObjectID = "Knd-Uw-Frn"; */
-"Knd-Uw-Frn.title" = "Bạn chưa cấp quyền cho ứng dụng hoạt động!";
 
 /* Class = "NSMenuItem"; title = "Bring All to Front"; ObjectID = "LE2-aR-0XJ"; */
 "LE2-aR-0XJ.title" = "Bring All to Front";
@@ -203,9 +170,6 @@
 /* Class = "NSMenuItem"; title = "Stop Speaking"; ObjectID = "Oyz-dy-DGm"; */
 "Oyz-dy-DGm.title" = "Stop Speaking";
 
-/* Class = "NSTextFieldCell"; title = "Kiểu gõ:"; ObjectID = "Ph3-HI-YUI"; */
-"Ph3-HI-YUI.title" = "Kiểu gõ:";
-
 /* Class = "NSMenuItem"; title = "Bigger"; ObjectID = "Ptp-SP-VEL"; */
 "Ptp-SP-VEL.title" = "Bigger";
 
@@ -227,23 +191,11 @@
 /* Class = "NSMenuItem"; title = "Jump to Selection"; ObjectID = "S0p-oC-mLd"; */
 "S0p-oC-mLd.title" = "Jump to Selection";
 
-/* Class = "NSBox"; title = "Box"; ObjectID = "S26-ZU-sFD"; */
-"S26-ZU-sFD.title" = "Box";
-
-/* Class = "NSMenuItem"; title = "Unicode"; ObjectID = "SPQ-uQ-a3m"; */
-"SPQ-uQ-a3m.title" = "Unicode";
-
 /* Class = "NSMenu"; title = "Window"; ObjectID = "Td7-aD-5lo"; */
 "Td7-aD-5lo.title" = "Window";
 
-/* Class = "NSButtonCell"; title = "English"; ObjectID = "Tt6-ic-NdA"; */
-"Tt6-ic-NdA.title" = "English";
-
 /* Class = "NSMenuItem"; title = "Capitalize"; ObjectID = "UEZ-Bs-lqG"; */
 "UEZ-Bs-lqG.title" = "Capitalize";
-
-/* Class = "NSButtonCell"; title = "Cho phép bỏ dấu tự do"; ObjectID = "Ui6-aS-2kf"; */
-"Ui6-aS-2kf.title" = "Cho phép bỏ dấu tự do";
 
 /* Class = "NSMenuItem"; title = "Center"; ObjectID = "VIY-Ag-zcb"; */
 "VIY-Ag-zcb.title" = "Center";
@@ -260,9 +212,6 @@
 /* Class = "NSMenuItem"; title = "Underline"; ObjectID = "WRG-CD-K1S"; */
 "WRG-CD-K1S.title" = "Underline";
 
-/* Class = "NSButtonCell"; title = "Control + Option + Space"; ObjectID = "WRr-zm-6GW"; */
-"WRr-zm-6GW.title" = "Control + Option + Space";
-
 /* Class = "NSMenuItem"; title = "New"; ObjectID = "Was-JA-tGl"; */
 "Was-JA-tGl.title" = "New";
 
@@ -278,17 +227,11 @@
 /* Class = "NSMenuItem"; title = "\tDefault"; ObjectID = "YGs-j5-SAR"; */
 "YGs-j5-SAR.title" = "\tDefault";
 
-/* Class = "NSBox"; title = "Tuỳ chọn"; ObjectID = "YQz-4J-ysi"; */
-"YQz-4J-ysi.title" = "Tuỳ chọn";
-
 /* Class = "NSMenuItem"; title = "Start Speaking"; ObjectID = "Ynk-f8-cLZ"; */
 "Ynk-f8-cLZ.title" = "Start Speaking";
 
 /* Class = "NSMenuItem"; title = "Align Left"; ObjectID = "ZM1-6Q-yy1"; */
 "ZM1-6Q-yy1.title" = "Align Left";
-
-/* Class = "NSTextFieldCell"; title = "Chế độ gõ:"; ObjectID = "ZQ9-HB-tjy"; */
-"ZQ9-HB-tjy.title" = "Chế độ gõ:";
 
 /* Class = "NSMenuItem"; title = "Paragraph"; ObjectID = "ZvO-Gk-QUH"; */
 "ZvO-Gk-QUH.title" = "Paragraph";
@@ -305,9 +248,6 @@
 /* Class = "NSMenuItem"; title = "Use Default"; ObjectID = "agt-UL-0e3"; */
 "agt-UL-0e3.title" = "Use Default";
 
-/* Class = "NSButtonCell"; title = "Mặc định"; ObjectID = "bgY-iv-wGA"; */
-"bgY-iv-wGA.title" = "Mặc định";
-
 /* Class = "NSMenuItem"; title = "Show Colors"; ObjectID = "bgn-CT-cEk"; */
 "bgn-CT-cEk.title" = "Show Colors";
 
@@ -322,9 +262,6 @@
 
 /* Class = "NSMenuItem"; title = "Use None"; ObjectID = "cDB-IK-hbR"; */
 "cDB-IK-hbR.title" = "Use None";
-
-/* Class = "NSMenuItem"; title = "VNI"; ObjectID = "chN-yL-Ibb"; */
-"chN-yL-Ibb.title" = "VNI";
 
 /* Class = "NSMenuItem"; title = "Selection"; ObjectID = "cqv-fj-IhA"; */
 "cqv-fj-IhA.title" = "Selection";
@@ -344,17 +281,8 @@
 /* Class = "NSMenuItem"; title = "Undo"; ObjectID = "dRJ-4n-Yzg"; */
 "dRJ-4n-Yzg.title" = "Undo";
 
-/* Class = "NSTextFieldCell"; title = "Phím chuyển:"; ObjectID = "dSf-bA-q9f"; */
-"dSf-bA-q9f.title" = "Phím chuyển:";
-
-/* Class = "NSTextFieldCell"; title = "Phiên bản 1.01"; ObjectID = "eZE-Iu-ykp"; */
-"eZE-Iu-ykp.title" = "Phiên bản 1.01";
-
 /* Class = "NSMenuItem"; title = "Paste"; ObjectID = "gVA-U4-sdL"; */
 "gVA-U4-sdL.title" = "Paste";
-
-/* Class = "NSButtonCell"; title = "Khởi động cùng macOS"; ObjectID = "gw3-Ve-tj0"; */
-"gw3-Ve-tj0.title" = "Khởi động cùng macOS";
 
 /* Class = "NSMenuItem"; title = "Smart Quotes"; ObjectID = "hQb-2v-fYv"; */
 "hQb-2v-fYv.title" = "Smart Quotes";
@@ -380,17 +308,11 @@
 /* Class = "NSMenuItem"; title = "Format"; ObjectID = "jxT-CU-nIS"; */
 "jxT-CU-nIS.title" = "Format";
 
-/* Class = "NSTextFieldCell"; title = "Bảng mã:"; ObjectID = "kAU-32-upN"; */
-"kAU-32-upN.title" = "Bảng mã:";
-
 /* Class = "NSMenuItem"; title = "Show Sidebar"; ObjectID = "kIP-vf-haE"; */
 "kIP-vf-haE.title" = "Show Sidebar";
 
 /* Class = "NSMenuItem"; title = "Check Grammar With Spelling"; ObjectID = "mK6-2p-4JG"; */
 "mK6-2p-4JG.title" = "Check Grammar With Spelling";
-
-/* Class = "NSTextFieldCell"; title = "Open Key"; ObjectID = "nbR-li-HBd"; */
-"nbR-li-HBd.title" = "Open Key";
 
 /* Class = "NSMenuItem"; title = "Ligatures"; ObjectID = "o6e-r0-MWq"; */
 "o6e-r0-MWq.title" = "Ligatures";
@@ -400,9 +322,6 @@
 
 /* Class = "NSMenuItem"; title = "Loosen"; ObjectID = "ogc-rX-tC1"; */
 "ogc-rX-tC1.title" = "Loosen";
-
-/* Class = "NSButtonCell"; title = "Bật bảng này khi khởi động"; ObjectID = "pJ5-3Z-zVo"; */
-"pJ5-3Z-zVo.title" = "Bật bảng này khi khởi động";
 
 /* Class = "NSMenuItem"; title = "Delete"; ObjectID = "pa3-QI-u2k"; */
 "pa3-QI-u2k.title" = "Delete";
@@ -416,9 +335,6 @@
 /* Class = "NSMenuItem"; title = "Page Setup…"; ObjectID = "qIS-W8-SiK"; */
 "qIS-W8-SiK.title" = "Page Setup…";
 
-/* Class = "NSButtonCell"; title = "Tiếng Việt"; ObjectID = "qSg-7a-q1T"; */
-"qSg-7a-q1T.title" = "Tiếng Việt";
-
 /* Class = "NSMenuItem"; title = "Check Spelling While Typing"; ObjectID = "rbD-Rh-wIN"; */
 "rbD-Rh-wIN.title" = "Check Spelling While Typing";
 
@@ -428,9 +344,6 @@
 /* Class = "NSMenuItem"; title = "Show Toolbar"; ObjectID = "snW-S8-Cw5"; */
 "snW-S8-Cw5.title" = "Show Toolbar";
 
-/* Class = "NSBox"; title = "Điều khiển"; ObjectID = "t0y-Jm-kod"; */
-"t0y-Jm-kod.title" = "Điều khiển";
-
 /* Class = "NSMenuItem"; title = "Data Detectors"; ObjectID = "tRr-pd-1PS"; */
 "tRr-pd-1PS.title" = "Data Detectors";
 
@@ -439,9 +352,6 @@
 
 /* Class = "NSMenu"; title = "Kern"; ObjectID = "tlD-Oa-oAM"; */
 "tlD-Oa-oAM.title" = "Kern";
-
-/* Class = "NSMenuItem"; title = "VNI"; ObjectID = "tv3-iD-nS9"; */
-"tv3-iD-nS9.title" = "VNI";
 
 /* Class = "NSMenu"; title = "OpenKey"; ObjectID = "uQy-DD-JDr"; */
 "uQy-DD-JDr.title" = "OpenKey";
@@ -478,12 +388,6 @@
 
 /* Class = "NSMenuItem"; title = "Speech"; ObjectID = "xrE-MZ-jX0"; */
 "xrE-MZ-jX0.title" = "Speech";
-
-/* Class = "NSMenuItem"; title = "Telex"; ObjectID = "y7i-dK-uIA"; */
-"y7i-dK-uIA.title" = "Telex";
-
-/* Class = "NSTextFieldCell"; title = "Bộ gõ Tiếng Việt dành cho macOS"; ObjectID = "yWO-xd-t3K"; */
-"yWO-xd-t3K.title" = "Bộ gõ Tiếng Việt dành cho macOS";
 
 /* Class = "NSMenuItem"; title = "Show Substitutions"; ObjectID = "z6F-FW-3nz"; */
 "z6F-FW-3nz.title" = "Show Substitutions";
