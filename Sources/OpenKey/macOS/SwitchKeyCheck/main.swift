@@ -20,4 +20,9 @@ d.setKey(code: SwitchKey.spaceKeyCode, character: 32)
 assert(d.has(SwitchKey.option) && d.has(SwitchKey.beep) && d.keyCode == 49 && d.keyLabel == "Space")
 assert(d.raw == 0x2000_8231)
 
+// Non-printable keys (F5: keyCode 96, UTF-8 lead byte 0xEF) get a readable label.
+var f = d
+f.setKey(code: 96, character: 0xEF)
+assert(f.keyLabel == "Phím 96")
+
 print("SwitchKey OK")

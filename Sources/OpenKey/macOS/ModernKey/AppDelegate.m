@@ -59,6 +59,9 @@ int vPerformLayoutCompat = 0;
 //beta feature
 int vFixChromiumBrowser = 0; //new on version 2.0
 
+// set while the control panel records a new switch key; the event tap passes keys through
+int vRecordingHotKey = 0;
+
 // Preference key -> engine global, used by applySetting:value:
 static const struct { const char* key; int* var; } kSettingVars[] = {
     {"Spelling", &vCheckSpelling}, {"ModernOrthography", &vUseModernOrthography},
@@ -200,9 +203,8 @@ extern bool convertToolDontAlertWhenCompleted;
     if (!dontCheckUpdate)
         [OpenKeyManager checkNewVersion:nil callbackFunc:nil];
     
-    //correct run on startup
-    NSInteger val = [[NSUserDefaults standardUserDefaults] integerForKey:@"RunOnStartup"];
-    [appDelegate setRunOnStartup:val];
+    // Show the real login-item state; only the user (or reset) changes it.
+    [[NSUserDefaults standardUserDefaults] setInteger:(SMAppService.mainAppService.status == SMAppServiceStatusEnabled) forKey:@"RunOnStartup"];
 }
 
 - (BOOL)applicationShouldHandleReopen:(NSApplication *)sender hasVisibleWindows:(BOOL)flag {
@@ -327,17 +329,27 @@ extern bool convertToolDontAlertWhenCompleted;
     vShowIconOnDock = 0;[[NSUserDefaults standardUserDefaults] setInteger:vShowIconOnDock forKey:@"vShowIconOnDock"];
     vFixChromiumBrowser = 0;[[NSUserDefaults standardUserDefaults] setInteger:vFixChromiumBrowser forKey:@"vFixChromiumBrowser"];
     vPerformLayoutCompat = 0;[[NSUserDefaults standardUserDefaults] setInteger:vPerformLayoutCompat forKey:@"vPerformLayoutCompat"];
+    vAutoCapsMacro = 0;[[NSUserDefaults standardUserDefaults] setInteger:vAutoCapsMacro forKey:@"vAutoCapsMacro"];
 
+    [[NSUserDefaults standardUserDefaults] setInteger:0 forKey:@"DontCheckUpdate"];
     [[NSUserDefaults standardUserDefaults] setInteger:1 forKey:@"GrayIcon"];
     [[NSUserDefaults standardUserDefaults] setInteger:1 forKey:@"RunOnStartup"];
     [self setRunOnStartup:YES];
 
+    // apply the side effects the individual settings would have triggered
+    OnTableCodeChange();
+    OnSpellCheckingChanged();
+    [self showIconOnDock:NO];
+
     [self fillData];
-    [viewController fillData];
 }
 
 -(int)switchKeyStatus {
     return vSwitchKeyStatus;
+}
+
+-(void)setRecordingHotKey:(BOOL)recording {
+    vRecordingHotKey = recording;
 }
 
 -(void)applySetting:(NSString*)key value:(NSInteger)value {
@@ -361,8 +373,11 @@ extern bool convertToolDontAlertWhenCompleted;
 -(void)setRunOnStartup:(BOOL)val {
     NSError *error = nil;
     SMAppService *service = [SMAppService mainAppService];
-    if (!(val ? [service registerAndReturnError:&error] : [service unregisterAndReturnError:&error]))
+    BOOL enabled = service.status == SMAppServiceStatusEnabled;
+    if (val != enabled && !(val ? [service registerAndReturnError:&error] : [service unregisterAndReturnError:&error]))
         NSLog(@"OpenKey: login item %@ failed: %@", val ? @"register" : @"unregister", error);
+    // keep the toggle truthful if registration failed or needs approval
+    [[NSUserDefaults standardUserDefaults] setInteger:(service.status == SMAppServiceStatusEnabled) forKey:@"RunOnStartup"];
 }
 
 -(void)setGrayIcon:(BOOL)val {

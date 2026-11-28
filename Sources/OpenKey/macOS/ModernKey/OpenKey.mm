@@ -47,6 +47,7 @@ extern int vSendKeyStepByStep;
 extern int vFixChromiumBrowser;
 extern int vPerformLayoutCompat;
 extern "C" CFMachPortRef eventTap;
+extern int vRecordingHotKey;
 
 extern "C" {
     //app which must sent special empty character
@@ -187,15 +188,15 @@ extern "C" {
         return false;
     }
 
-    BOOL shouldUseRecommendWorkaround(NSString* topApp) {
+    BOOL shouldUseRecommendWorkaround(NSString* topApp, BOOL spotlightVisible) {
         if (!vFixRecommendBrowser) return false;
-        if (isSpotlightVisible()) return false;
+        if (spotlightVisible) return false;
         if (topApp == nil) return true;
         return ![_recommendWorkaroundDisabledApp containsObject:topApp];
     }
 
-    BOOL shouldUseSelectionReplacement(NSString* topApp) {
-        return isSpotlightVisible() || [_recommendWorkaroundDisabledApp containsObject:topApp];
+    BOOL shouldUseSelectionReplacement(NSString* topApp, BOOL spotlightVisible) {
+        return spotlightVisible || [_recommendWorkaroundDisabledApp containsObject:topApp];
     }
     
     void saveSmartSwitchKeyData() {
@@ -546,7 +547,7 @@ extern "C" {
     
     void handleMacro() {
         //fix autocomplete
-        if (shouldUseRecommendWorkaround(FRONT_APP)) {
+        if (shouldUseRecommendWorkaround(FRONT_APP, isSpotlightVisible())) {
             SendEmptyCharacter();
             pData->backspaceCount++;
         }
@@ -607,6 +608,14 @@ extern "C" {
             if (eventTap) CGEventTapEnable(eventTap, true);
             return event;
         }
+        // The control panel is recording a new switch key: let every key through untouched.
+        if (vRecordingHotKey)
+            return event;
+        // A media/brightness key (fn+F-key) or click while modifiers are held cancels a modifier-only hotkey.
+        if (type == (CGEventType)NSEventTypeSystemDefined || type == kCGEventLeftMouseDown || type == kCGEventRightMouseDown)
+            _lastFlag = 0;
+        if (type == (CGEventType)NSEventTypeSystemDefined)
+            return event;
         //dont handle my event
         if (CGEventGetIntegerValueField(event, kCGEventSourceStateID) == CGEventSourceGetSourceStateID(myEventSource)) {
             return event;
@@ -632,7 +641,7 @@ extern "C" {
                     return NULL;
                 }
                 if (GET_SWITCH_KEY(convertToolHotKey) == _keycode && checkHotKey(convertToolHotKey, GET_SWITCH_KEY(convertToolHotKey) != 0xFE)){
-                    [appDelegate onQuickConvert];
+                    dispatch_async(dispatch_get_main_queue(), ^{ [appDelegate onQuickConvert]; });
                     _lastFlag = 0;
                     _hasJustUsedHotKey = true;
                     return NULL;
@@ -652,7 +661,7 @@ extern "C" {
                 }
                 if (checkHotKey(convertToolHotKey, GET_SWITCH_KEY(convertToolHotKey) != 0xFE)) {
                     _lastFlag = 0;
-                    [appDelegate onQuickConvert];
+                    dispatch_async(dispatch_get_main_queue(), ^{ [appDelegate onQuickConvert]; });
                     _hasJustUsedHotKey = true;
                     return NULL;
                 }
@@ -701,19 +710,13 @@ extern "C" {
         //if "turn off Vietnamese when in other language" mode on
         if(vOtherLanguage){
             TISInputSourceRef isource = TISCopyCurrentKeyboardInputSource();
-            if ( isource != NULL )
-            {
-                CFArrayRef languages = (CFArrayRef) TISGetInputSourceProperty(isource, kTISPropertyInputSourceLanguages);
-                
-                if (CFArrayGetCount(languages) > 0) {
-                    CFStringRef langRef = (CFStringRef)CFArrayGetValueAtIndex(languages, 0);
-                    NSString *currentLanguage = (__bridge NSString *)langRef;
-                    if(![currentLanguage isLike:@"en"]){
-                        return event;
-                    }
-                    CFRelease(langRef);
-                    CFRelease(isource);
-                }
+            if (isource != NULL) {
+                CFArrayRef languages = (CFArrayRef)TISGetInputSourceProperty(isource, kTISPropertyInputSourceLanguages);
+                BOOL isEnglish = languages == NULL || CFArrayGetCount(languages) == 0 ||
+                    [(__bridge NSString*)CFArrayGetValueAtIndex(languages, 0) isLike:@"en"];
+                CFRelease(isource);
+                if (!isEnglish)
+                    return event;
             }
         }
         
@@ -746,8 +749,11 @@ extern "C" {
                 return event;
             } else if (pData->code == vWillProcess || pData->code == vRestore || pData->code == vRestoreAndStartNewSession) { //handle result signal
                 
+                // WindowServer round-trip; do it once per keystroke
+                BOOL spotlightVisible = isSpotlightVisible();
+
                 //fix autocomplete
-                if (shouldUseRecommendWorkaround(FRONT_APP) && pData->extCode != 4) {
+                if (shouldUseRecommendWorkaround(FRONT_APP, spotlightVisible) && pData->extCode != 4) {
                     if (vFixChromiumBrowser && [_unicodeCompoundApp containsObject:FRONT_APP]) {
                         if (pData->backspaceCount > 0) {
                             SendShiftAndLeftArrow();
@@ -761,7 +767,7 @@ extern "C" {
                     }
                 }
 
-                if (shouldUseSelectionReplacement(FRONT_APP) && pData->backspaceCount > 0) {
+                if (shouldUseSelectionReplacement(FRONT_APP, spotlightVisible) && pData->backspaceCount > 0) {
                     for (_i = 0; _i < pData->backspaceCount; _i++) {
                         SendShiftAndLeftArrow();
                     }

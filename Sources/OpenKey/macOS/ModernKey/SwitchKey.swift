@@ -36,6 +36,7 @@ struct SwitchKey: Equatable {
     var keyLabel: String {
         if keyCode == Self.noKey { return "" }
         if keyCode == Self.spaceKeyCode { return "Space" }
-        return String(UnicodeScalar(character)).uppercased()
+        if (0x21...0x7E).contains(character) { return String(UnicodeScalar(character)).uppercased() }
+        return "Phím \(keyCode)" // arrows, F-keys, Return…: no printable character
     }
 }

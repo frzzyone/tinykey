@@ -38,13 +38,15 @@ static CFRunLoopSourceRef runLoopSource;
     if (_isInited)
         return true;
     
-    //init modernKey
-    OpenKeyInit();
+    //init modernKey once; initEventTap runs again after every wake
+    static dispatch_once_t engineInit;
+    dispatch_once(&engineInit, ^{ OpenKeyInit(); });
     
     // Create an event tap. We are interested in key presses.
     eventMask = ((1 << kCGEventKeyDown) |
                  (1 << kCGEventKeyUp) |
                  (1 << kCGEventFlagsChanged) |
+                 (1 << NSEventTypeSystemDefined) | // media keys, to cancel modifier-only hotkeys
                  (1 << kCGEventLeftMouseDown) |
                  (1 << kCGEventRightMouseDown) |
                  (1 << kCGEventLeftMouseDragged) |
@@ -147,44 +149,28 @@ static CFRunLoopSourceRef runLoopSource;
 #pragma mark -AutoUpdate feature
 
 +(void)checkNewVersion:(NSWindow*)parent callbackFunc:(CheckNewVersionCallback) callback {
-    //load new version config
-    NSURLSession *aSession = [NSURLSession sessionWithConfiguration:[NSURLSessionConfiguration defaultSessionConfiguration]];
-    [[aSession dataTaskWithURL:[NSURL URLWithString:@"https://raw.githubusercontent.com/frzzyone/OpenKey/master/version.json"] completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
-        if (((NSHTTPURLResponse *)response).statusCode == 200) {
-            if (data) {
-                if(NSClassFromString(@"NSJSONSerialization")) {
-                    NSError *error = nil;
-                    id object = [NSJSONSerialization
-                                 JSONObjectWithData:data
-                                 options:0
-                                 error:&error];
-                    
-                    if(error) {  }
-                    if([object isKindOfClass:[NSDictionary class]]) {
-                        NSDictionary *results = object;
-                        NSDictionary *ver = [results valueForKey:@"latestVersion"];
-                        NSString* versionCodeString = [ver valueForKey:@"versionCode"];
-                        int versionCode = (int)[versionCodeString integerValue];
-                        int currentVersionCode = (int)[((NSString*)[[NSBundle mainBundle] objectForInfoDictionaryKey: @"CFBundleVersion"]) integerValue];
-                        
-                        dispatch_async(dispatch_get_main_queue(), ^{
-                            if (callback != nil) {
-                                callback();
-                            }
-                            if (versionCode > currentVersionCode || callback != nil) {
-                                [self showUpdateMessage:parent needUpdating:versionCode > currentVersionCode newVersion:[ver valueForKey:@"versionName"]];
-                            }
-                        });
-                    }
-                    else {
-                        //oh my god
-                    }
-                }
-                else {
-                    //can not parse json
-                }
-            }
+    NSURL* url = [NSURL URLWithString:@"https://raw.githubusercontent.com/frzzyone/OpenKey/master/version.json"];
+    [[[NSURLSession sharedSession] dataTaskWithURL:url completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
+        NSDictionary* ver = nil;
+        if (((NSHTTPURLResponse *)response).statusCode == 200 && data) {
+            id object = [NSJSONSerialization JSONObjectWithData:data options:0 error:nil];
+            if ([object isKindOfClass:[NSDictionary class]] && [object[@"latestVersion"] isKindOfClass:[NSDictionary class]])
+                ver = object[@"latestVersion"];
         }
+        dispatch_async(dispatch_get_main_queue(), ^{
+            // callback != nil means the user pressed "check now": always report back
+            if (callback != nil)
+                callback();
+            if (ver == nil) {
+                if (callback != nil)
+                    [self showMessage:parent message:@"Không kiểm tra được phiên bản mới!" subMsg:@"Vui lòng kiểm tra kết nối mạng rồi thử lại."];
+                return;
+            }
+            int versionCode = (int)[ver[@"versionCode"] integerValue];
+            int currentVersionCode = (int)[[[NSBundle mainBundle] objectForInfoDictionaryKey:@"CFBundleVersion"] integerValue];
+            if (versionCode > currentVersionCode || callback != nil)
+                [self showUpdateMessage:parent needUpdating:versionCode > currentVersionCode newVersion:ver[@"versionName"]];
+        });
     }] resume];
 }
 

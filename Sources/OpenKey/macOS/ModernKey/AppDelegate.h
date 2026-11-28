@@ -34,6 +34,7 @@
 
 // Used by the SwiftUI control panel (ControlPanel.swift)
 @property (readonly) int switchKeyStatus;
+-(void)setRecordingHotKey:(BOOL)recording;
 -(void)applySetting:(NSString*)key value:(NSInteger)value;
 @end
 

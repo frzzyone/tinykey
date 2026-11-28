@@ -222,6 +222,7 @@ private struct Modifier: Identifiable {
 struct SwitchKeyEditor: View {
     @ObservedObject var p: Prefs
     @State private var monitor: Any?
+    @State private var resignObserver: NSObjectProtocol?
 
     private static let modifiers = [
         Modifier(symbol: "⌃", bit: SwitchKey.control, help: "Control"),
@@ -246,7 +247,14 @@ struct SwitchKeyEditor: View {
     }
 
     private func record() {
+        guard let window = NSApp.keyWindow else { return }
+        p.app.setRecordingHotKey(true) // engine passes keys through untouched meanwhile
+        // Leaving the window (other app, other OpenKey window, close) cancels recording,
+        // otherwise the engine would stay paused for every app.
+        resignObserver = NotificationCenter.default.addObserver(
+            forName: NSWindow.didResignKeyNotification, object: window, queue: .main) { _ in stop() }
         monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+            guard event.window === window else { stop(); return event }
             var key = p.switchKey
             switch event.keyCode {
             case 53: break // Esc: cancel
@@ -264,7 +272,10 @@ struct SwitchKeyEditor: View {
 
     private func stop() {
         if let m = monitor { NSEvent.removeMonitor(m) }
+        if let o = resignObserver { NotificationCenter.default.removeObserver(o) }
         monitor = nil
+        resignObserver = nil
+        p.app.setRecordingHotKey(false)
     }
 }
 
@@ -274,8 +285,9 @@ private extension View {
     func panelForm() -> some View {
         formStyle(.grouped)
             .toggleStyle(.switch)
-            .scrollDisabled(true)
             .frame(width: 500)
+            // Size to content, but scroll rather than grow past the screen (title bar + toolbar ≈ 110pt).
+            .frame(maxHeight: max(300, (NSScreen.main?.visibleFrame.height ?? 800) - 110))
             .fixedSize(horizontal: false, vertical: true)
     }
 }
