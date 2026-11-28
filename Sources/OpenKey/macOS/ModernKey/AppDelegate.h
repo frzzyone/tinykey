@@ -31,5 +31,9 @@
 -(void)setQuickConvertString;
 
 -(void)showIconOnDock:(BOOL)val;
+
+// Used by the SwiftUI control panel (ControlPanel.swift)
+@property (readonly) int switchKeyStatus;
+-(void)applySetting:(NSString*)key value:(NSInteger)value;
 @end
 

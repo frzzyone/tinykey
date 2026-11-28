@@ -16,6 +16,7 @@
 #import "ViewController.h"
 #import "OpenKeyManager.h"
 #import "MJAccessibilityUtils.h"
+#import "OpenKey-Swift.h"
 
 AppDelegate* appDelegate;
 extern ViewController* viewController;
@@ -23,6 +24,7 @@ extern void OnTableCodeChange(void);
 extern void OnInputMethodChanged(void);
 extern void RequestNewSession(void);
 extern void OnActiveAppChanged(void);
+extern void OnSpellCheckingChanged(void);
 
 //see document in Engine.h
 int vLanguage = 1;
@@ -57,6 +59,21 @@ int vPerformLayoutCompat = 0;
 //beta feature
 int vFixChromiumBrowser = 0; //new on version 2.0
 
+// Preference key -> engine global, used by applySetting:value:
+static const struct { const char* key; int* var; } kSettingVars[] = {
+    {"Spelling", &vCheckSpelling}, {"ModernOrthography", &vUseModernOrthography},
+    {"QuickTelex", &vQuickTelex}, {"RestoreIfInvalidWord", &vRestoreIfWrongSpelling},
+    {"FixRecommendBrowser", &vFixRecommendBrowser}, {"UseMacro", &vUseMacro},
+    {"UseMacroInEnglishMode", &vUseMacroInEnglishMode}, {"vAutoCapsMacro", &vAutoCapsMacro},
+    {"SendKeyStepByStep", &vSendKeyStepByStep}, {"UseSmartSwitchKey", &vUseSmartSwitchKey},
+    {"UpperCaseFirstChar", &vUpperCaseFirstChar}, {"vTempOffSpelling", &vTempOffSpelling},
+    {"vAllowConsonantZFWJ", &vAllowConsonantZFWJ}, {"vQuickStartConsonant", &vQuickStartConsonant},
+    {"vQuickEndConsonant", &vQuickEndConsonant}, {"vRememberCode", &vRememberCode},
+    {"vOtherLanguage", &vOtherLanguage}, {"vTempOffOpenKey", &vTempOffOpenKey},
+    {"vFixChromiumBrowser", &vFixChromiumBrowser}, {"vPerformLayoutCompat", &vPerformLayoutCompat},
+    {"vShowIconOnDock", &vShowIconOnDock}, {"SwitchKeyStatus", &vSwitchKeyStatus},
+};
+
 extern int convertToolHotKey;
 extern bool convertToolDontAlertWhenCompleted;
 
@@ -66,7 +83,6 @@ extern bool convertToolDontAlertWhenCompleted;
 
 
 @implementation AppDelegate {
-    NSWindowController *_mainWC;
     NSWindowController *_macroWC;
     NSWindowController *_convertWC;
     NSWindowController *_aboutWC;
@@ -319,6 +335,28 @@ extern bool convertToolDontAlertWhenCompleted;
     [viewController fillData];
 }
 
+-(int)switchKeyStatus {
+    return vSwitchKeyStatus;
+}
+
+-(void)applySetting:(NSString*)key value:(NSInteger)value {
+    [[NSUserDefaults standardUserDefaults] setInteger:value forKey:key];
+    for (size_t i = 0; i < sizeof(kSettingVars) / sizeof(kSettingVars[0]); i++) {
+        if (strcmp(kSettingVars[i].key, key.UTF8String) == 0)
+            *kSettingVars[i].var = (int)value;
+    }
+    if ([key isEqualToString:@"Spelling"]) {
+        OnSpellCheckingChanged();
+    } else if ([key isEqualToString:@"RunOnStartup"]) {
+        [self setRunOnStartup:value];
+    } else if ([key isEqualToString:@"GrayIcon"]) {
+        [self setGrayIcon:value];
+    } else if ([key isEqualToString:@"vShowIconOnDock"]) {
+        if (!value) [ControlPanel close];
+        [self showIconOnDock:value];
+    }
+}
+
 -(void)setRunOnStartup:(BOOL)val {
     NSError *error = nil;
     SMAppService *service = [SMAppService mainAppService];
@@ -494,15 +532,8 @@ extern bool convertToolDontAlertWhenCompleted;
 }
 
 -(void) onControlPanelSelected {
-    if (_mainWC == nil) {
-        _mainWC = [[NSStoryboard storyboardWithName:@"Main" bundle:nil] instantiateControllerWithIdentifier:@"OpenKey"];
-    }
-    //[OpenKeyManager showDockIcon:YES];
-    if ([_mainWC.window isVisible]) {
-        return;
-    }
-    [_mainWC.window makeKeyAndOrderFront:nil];
-    [_mainWC.window setLevel:NSFloatingWindowLevel];
+    [OpenKeyManager initEventTap]; // retry in case Accessibility was granted after launch
+    [ControlPanel show];
 }
 
 -(void) onMacroSelected {
