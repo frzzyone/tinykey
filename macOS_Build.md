@@ -1,4 +1,4 @@
-## Cách build cho macOS:
+## Cách build OpenKey Next cho macOS:
 Vì một số lý do mà OpenKey không thể đưa lêp Mac App Store được, nếu các bạn không yên tâm về file build chính thức từ tác giả, các bạn có thể tải mã nguồn về tự build lấy OpenKey cho mình. 
 
 Yêu cầu:

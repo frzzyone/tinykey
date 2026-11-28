@@ -598,8 +598,9 @@
 					"-framework",
 					UniformTypeIdentifiers,
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.tuyenmai.openkey;
-				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = "io.github.frzzyone.openkey-next";
+				PRODUCT_MODULE_NAME = OpenKey;
+				PRODUCT_NAME = "OpenKey Next";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SWIFT_OBJC_BRIDGING_HEADER = "ModernKey/OpenKey-Bridging-Header.h";
 				SWIFT_VERSION = 5.0;
@@ -629,8 +630,9 @@
 					"-framework",
 					UniformTypeIdentifiers,
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.tuyenmai.openkey;
-				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = "io.github.frzzyone.openkey-next";
+				PRODUCT_MODULE_NAME = OpenKey;
+				PRODUCT_NAME = "OpenKey Next";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SWIFT_OBJC_BRIDGING_HEADER = "ModernKey/OpenKey-Bridging-Header.h";
 				SWIFT_VERSION = 5.0;

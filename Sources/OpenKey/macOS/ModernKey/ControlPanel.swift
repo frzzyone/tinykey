@@ -100,8 +100,8 @@ struct InputTab: View {
                 Toggle("Chuyển chế độ thông minh", isOn: p.toggle("UseSmartSwitchKey"))
                     .help("Tự ghi nhớ chế độ Tiếng Việt / English cho từng ứng dụng")
                 Toggle("Tự ghi nhớ bảng mã theo ứng dụng", isOn: p.toggle("vRememberCode"))
-                Toggle("Tạm tắt OpenKey bằng phím ⌘", isOn: p.toggle("vTempOffOpenKey"))
-                    .help("Bằng cách bấm phím Command, OpenKey sẽ tạm ngừng hoạt động cho tới khi bạn gõ 1 từ mới.")
+                Toggle("Tạm tắt bộ gõ bằng phím ⌘", isOn: p.toggle("vTempOffOpenKey"))
+                    .help("Bằng cách bấm phím Command, bộ gõ sẽ tạm ngừng hoạt động cho tới khi bạn gõ 1 từ mới.")
                 Toggle("Tắt tiếng Việt khi bộ gõ hệ thống khác tiếng Anh", isOn: p.toggle("vOtherLanguage"))
             }
         }
@@ -170,7 +170,7 @@ struct SystemTab: View {
                 HStack {
                     Button("Khôi phục mặc định…", action: resetDefaults)
                     Spacer()
-                    Button("Thoát OpenKey") { NSApp.terminate(nil) }
+                    Button("Thoát OpenKey Next") { NSApp.terminate(nil) }
                 }
             }
         }
@@ -195,17 +195,22 @@ struct AboutTab: View {
     var body: some View {
         VStack(spacing: 10) {
             Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 96, height: 96)
-            Text("OpenKey").font(.title.bold())
-            Text("Bộ gõ Tiếng Việt nguồn mở đa nền tảng").foregroundStyle(.secondary)
+            Text("OpenKey Next").font(.title.bold())
+            Text("Bộ gõ Tiếng Việt nguồn mở cho macOS").foregroundStyle(.secondary)
             Text("Phiên bản \(Bundle.main.shortVersion) (build \(Bundle.main.build)) · \(OpenKeyManager.getBuildDate() ?? "")")
                 .font(.callout).foregroundStyle(.secondary)
             HStack(spacing: 16) {
-                Link("Trang chủ", destination: URL(string: "https://open-key.org")!)
-                Link("Facebook", destination: URL(string: "https://www.facebook.com/OpenKeyVN")!)
-                Link("Mã nguồn", destination: URL(string: "https://github.com/frzzyone/OpenKey")!)
+                Link("Mã nguồn", destination: URL(string: "https://github.com/frzzyone/openkey-next")!)
+                Link("Báo lỗi", destination: URL(string: "https://github.com/frzzyone/openkey-next/issues")!)
+                Link("Bản phát hành", destination: URL(string: "https://github.com/frzzyone/openkey-next/releases")!)
             }
             .padding(.top, 6)
-            Text("Mai Vũ Tuyên © 2019 · maivutuyen.91@gmail.com").font(.caption).foregroundStyle(.tertiary)
+            HStack(spacing: 4) {
+                Text("Dựa trên")
+                Link("OpenKey", destination: URL(string: "https://github.com/tuyenvm/OpenKey")!)
+                Text("của Mai Vũ Tuyên · GPL-3.0")
+            }
+            .font(.caption).foregroundStyle(.tertiary)
         }
         .padding(28)
         .frame(width: 500)

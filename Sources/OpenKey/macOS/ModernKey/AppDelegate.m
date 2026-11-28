@@ -110,9 +110,38 @@ extern bool convertToolDontAlertWhenCompleted;
     NSMenuItem* mnuQuickConvert;
 }
 
+// First launch only: bring over settings, macros and per-app memory from the original OpenKey.
+-(void)importLegacySettings {
+    NSUserDefaults* defaults = [NSUserDefaults standardUserDefaults];
+    if ([defaults boolForKey:@"NonFirstTime"])
+        return;
+    NSDictionary* legacy = [defaults persistentDomainForName:LEGACY_OPENKEY_BUNDLE];
+    for (NSString* key in legacy)
+        [defaults setObject:legacy[key] forKey:key];
+    if (legacy.count && [defaults integerForKey:@"RunOnStartup"])
+        [self setRunOnStartup:YES];
+}
+
+// Two input methods rewriting the same keystrokes garble Vietnamese text.
+-(void)offerToQuitLegacyOpenKey {
+    NSArray<NSRunningApplication*>* legacy = [NSRunningApplication runningApplicationsWithBundleIdentifier:LEGACY_OPENKEY_BUNDLE];
+    if (legacy.count == 0)
+        return;
+    NSAlert *alert = [[NSAlert alloc] init];
+    [alert setMessageText:@"OpenKey (bản gốc) đang chạy"];
+    [alert setInformativeText:@"Chạy cùng lúc hai bộ gõ sẽ gây lỗi khi gõ tiếng Việt. Bạn nên thoát OpenKey bản gốc và gỡ nó khỏi Login Items."];
+    [alert addButtonWithTitle:@"Thoát OpenKey gốc"];
+    [alert addButtonWithTitle:@"Để sau"];
+    [alert.window setLevel:NSStatusWindowLevel];
+    if ([alert runModal] == NSAlertFirstButtonReturn) {
+        for (NSRunningApplication* app in legacy)
+            [app terminate];
+    }
+}
+
 -(void)askPermission {
     NSAlert *alert = [[NSAlert alloc] init];
-    [alert setMessageText: [NSString stringWithFormat:@"OpenKey cần bạn cấp quyền để có thể hoạt động!"]];
+    [alert setMessageText: [NSString stringWithFormat:@"OpenKey Next cần bạn cấp quyền Accessibility để có thể hoạt động!"]];
     [alert setInformativeText:@"Vui lòng chạy lại ứng dụng sau khi cấp quyền."];
 
     [alert addButtonWithTitle:@"Không"];
@@ -132,6 +161,7 @@ extern bool convertToolDontAlertWhenCompleted;
 
 - (void)applicationDidFinishLaunching:(NSNotification *)aNotification {
     appDelegate = self;
+    [self importLegacySettings];
     
     [self registerSupportedNotification];
     
@@ -164,6 +194,8 @@ extern bool convertToolDontAlertWhenCompleted;
         return;
     }
     
+    [self offerToQuitLegacyOpenKey];
+
     // check if user granted Accessabilty permission
     if (!MJAccessibilityIsEnabled()) {
         [self askPermission];
@@ -375,7 +407,7 @@ extern bool convertToolDontAlertWhenCompleted;
     SMAppService *service = [SMAppService mainAppService];
     BOOL enabled = service.status == SMAppServiceStatusEnabled;
     if (val != enabled && !(val ? [service registerAndReturnError:&error] : [service unregisterAndReturnError:&error]))
-        NSLog(@"OpenKey: login item %@ failed: %@", val ? @"register" : @"unregister", error);
+        NSLog(@"OpenKey Next: login item %@ failed: %@", val ? @"register" : @"unregister", error);
     // keep the toggle truthful if registration failed or needs approval
     [[NSUserDefaults standardUserDefaults] setInteger:(service.status == SMAppServiceStatusEnabled) forKey:@"RunOnStartup"];
 }

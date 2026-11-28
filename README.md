@@ -1,9 +1,11 @@
 
-# [OpenKey](http://open-key.org)
-### [Download bản mới nhất](https://github.com/frzzyone/OpenKey/releases)
-[![GitHub release](https://img.shields.io/github/v/release/frzzyone/OpenKey.svg)](https://github.com/frzzyone/OpenKey/releases/latest)
+# OpenKey Next
+### [Download bản mới nhất](https://github.com/frzzyone/openkey-next/releases/latest)
+[![GitHub release](https://img.shields.io/github/v/release/frzzyone/openkey-next.svg)](https://github.com/frzzyone/openkey-next/releases/latest)
 
-> Bản fork tiếp tục phát triển OpenKey cho macOS mới (Ventura 13 trở lên, kể cả Tahoe), dựa trên [OpenKey](https://github.com/tuyenvm/OpenKey) của Mai Vũ Tuyên.
+**OpenKey Next** tiếp tục phát triển [OpenKey](https://github.com/tuyenvm/OpenKey) của Mai Vũ Tuyên (không còn được cập nhật) cho macOS mới: Ventura 13 trở lên, kể cả macOS 26 Tahoe. Bản phát hành được ký Developer ID và notarize, cài được bằng Homebrew.
+
+Khác với OpenKey gốc: bảng điều khiển mới, phím 🌐 (Globe) để chuyển Anh/Việt, sửa nhiều lỗi làm bộ gõ ngừng hoạt động trên macOS mới. Lần chạy đầu tiên, OpenKey Next tự nhập cấu hình và bảng gõ tắt từ OpenKey gốc.
 
 ### Open source Vietnamese Input App for macOS - Bộ gõ tiếng Việt nguồn mở cho macOS.
 Bộ gõ tiếng Việt mới cho macOS, sử dụng kỹ thuật `Backspace`. Loại bỏ lỗi gạch chân khó chịu ở bộ gõ mặc định. Hoàn toàn miễn phí và là nguồn mở, luôn cập nhật và phát triển.
@@ -12,9 +14,6 @@ Bộ gõ tiếng Việt mới cho macOS, sử dụng kỹ thuật `Backspace`. L
 
 ### Lưu ý, khi sử dụng OpenKey, bạn nên tắt hẳn bộ gõ khác vì 2 chương trình bộ gõ sẽ xung đột nhau, dẫn đến thao tác không chính xác.
 
-![Giao diện](https://raw.githubusercontent.com/tuyenvm/tuyenvm.github.io/master/images/openkey-main-control.png "Main UI")
-![Giao diện](https://raw.githubusercontent.com/tuyenvm/tuyenvm.github.io/master/images/openkey-main-control-2.png "Main UI")
-![Giao diện](https://raw.githubusercontent.com/tuyenvm/tuyenvm.github.io/master/images/openkey-main-control-3.png "Main UI")
 ![Menu](https://raw.githubusercontent.com/tuyenvm/tuyenvm.github.io/master/images/openkey-small-control.png "Menu bar")
 ![Gõ tắt](https://raw.githubusercontent.com/tuyenvm/tuyenvm.github.io/master/images/openkey-macro.png "Macro")
 ![Chuyển mã](https://raw.githubusercontent.com/tuyenvm/tuyenvm.github.io/master/images/openkey-convert-tool.png "ConvertTool")
@@ -64,18 +63,22 @@ Bộ gõ tiếng Việt mới cho macOS, sử dụng kỹ thuật `Backspace`. L
 ## Cài đặt:
 **Cài bằng Homebrew:**
 ```
-brew install --cask frzzyone/tap/openkey
+brew install --cask frzzyone/tap/openkey-next
 ```
-Cập nhật: `brew upgrade --cask openkey`
+Cập nhật: `brew upgrade --cask openkey-next`
 
 **Cài đặt thủ công:**  
-Tải `OpenKey.zip` mới nhất từ [đây](https://github.com/frzzyone/OpenKey/releases/latest), giải nén rồi kéo thả `OpenKey.app` vào thư mục `Applications`.
+Tải `OpenKey-Next.zip` mới nhất từ [đây](https://github.com/frzzyone/openkey-next/releases/latest), giải nén rồi kéo thả `OpenKey Next.app` vào thư mục `Applications`.
+
+**Đang dùng OpenKey gốc?** Thoát và gỡ `OpenKey.app` (cả trong *System Settings → General → Login Items*) — chạy hai bộ gõ cùng lúc sẽ gây lỗi.
 
 ## Note - Lưu ý:
-OpenKey cần cấp quyền, vào *System Settings → Privacy & Security → Accessibility*, kích hoạt `OpenKey.app`. **Không tắt nó khi đang dùng OpenKey**.
+OpenKey Next cần cấp quyền, vào *System Settings → Privacy & Security → Accessibility*, kích hoạt `OpenKey Next.app`. **Không tắt nó khi đang dùng OpenKey**.
 ![Guide](https://raw.githubusercontent.com/tuyenvm/tuyenvm.github.io/master/images/openkey-guide.png "Accessibility").
 
 ## Tác giả
+- OpenKey Next: [frzzyone](https://github.com/frzzyone/openkey-next).
+- OpenKey gốc:
 - Mai Vũ Tuyên.
 - Mọi góp ý, gửi cho mình qua maivutuyen.91@gmail.com  
 - Fanpage: [https://www.facebook.com/OpenKeyVN](https://www.facebook.com/OpenKeyVN)

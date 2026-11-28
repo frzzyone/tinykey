@@ -149,7 +149,7 @@ static CFRunLoopSourceRef runLoopSource;
 #pragma mark -AutoUpdate feature
 
 +(void)checkNewVersion:(NSWindow*)parent callbackFunc:(CheckNewVersionCallback) callback {
-    NSURL* url = [NSURL URLWithString:@"https://raw.githubusercontent.com/frzzyone/OpenKey/master/version.json"];
+    NSURL* url = [NSURL URLWithString:@"https://raw.githubusercontent.com/frzzyone/openkey-next/main/version.json"];
     [[[NSURLSession sharedSession] dataTaskWithURL:url completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
         NSDictionary* ver = nil;
         if (((NSHTTPURLResponse *)response).statusCode == 200 && data) {
@@ -176,8 +176,8 @@ static CFRunLoopSourceRef runLoopSource;
 
 +(void)showUpdateMessage:(NSWindow*)parent needUpdating:(BOOL)needUpdating newVersion:(NSString*)versionString {
     NSAlert *alert = [[NSAlert alloc] init];
-    [alert setMessageText:(needUpdating ? [NSString stringWithFormat:@"OpenKey Có phiên bản mới (%@), bạn có muốn cập nhật không?", versionString] : @"Bạn đang dùng phiên bản mới nhất!")];
-    [alert setInformativeText:(needUpdating ? @"Bấm 'Có' để cập nhật OpenKey." : @"")];
+    [alert setMessageText:(needUpdating ? [NSString stringWithFormat:@"OpenKey Next có phiên bản mới (%@), bạn có muốn cập nhật không?", versionString] : @"Bạn đang dùng phiên bản mới nhất!")];
+    [alert setInformativeText:(needUpdating ? @"Bấm 'Có' để mở trang tải về." : @"")];
     
     if (!needUpdating) {
         [alert addButtonWithTitle:@"OK"];
@@ -203,6 +203,6 @@ static CFRunLoopSourceRef runLoopSource;
 
 +(void)launchUpdateHelper {
     // The bundled OpenKeyUpdate.app no longer exists; send the user to the releases page instead.
-    [[NSWorkspace sharedWorkspace] openURL:[NSURL URLWithString:@"https://github.com/frzzyone/OpenKey/releases"]];
+    [[NSWorkspace sharedWorkspace] openURL:[NSURL URLWithString:@"https://github.com/frzzyone/openkey-next/releases"]];
 }
 @end

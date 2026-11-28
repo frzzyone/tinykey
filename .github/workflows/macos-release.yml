@@ -1,11 +1,14 @@
-# Builds, Developer ID-signs, notarizes and publishes OpenKey for macOS when a tag like v2.1.0 is pushed,
-# then updates the Homebrew cask in frzzyone/homebrew-tap.
+# Builds, Developer ID-signs, notarizes and publishes OpenKey Next when a tag like v2.1.0 is pushed,
+# then updates the cask in frzzyone/homebrew-tap. Safe to re-run for the same tag.
+#
+# Before tagging: MARKETING_VERSION == tag, and version.json's versionName/versionCode ==
+# MARKETING_VERSION/CURRENT_PROJECT_VERSION (the in-app update check compares build numbers).
 #
 # Repository secrets:
 #   MACOS_CERTIFICATE      base64 of a .p12 export of the "Developer ID Application" certificate + private key
 #   MACOS_CERTIFICATE_PWD  password of that .p12
 #   APPLE_ID               Apple ID email of the developer account
-#   APPLE_APP_PASSWORD     app-specific password for that Apple ID (appleid.apple.com → Sign-In and Security)
+#   APPLE_APP_PASSWORD     app-specific password for that Apple ID (account.apple.com → Sign-In and Security)
 #   APPLE_TEAM_ID          10-character team ID
 #   HOMEBREW_TAP_TOKEN     optional: fine-grained token with contents:write on frzzyone/homebrew-tap
 
@@ -18,11 +21,28 @@ on:
 permissions:
   contents: write
 
+env:
+  PROJECT: Sources/OpenKey/macOS/OpenKey.xcodeproj
+  APP: build/Build/Products/Release/OpenKey Next.app
+  ZIP: OpenKey-Next.zip
+
 jobs:
   release:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
+
+      - name: Check versions
+        run: |
+          settings=$(xcodebuild -project "$PROJECT" -target OpenKey -configuration Release -showBuildSettings)
+          version=$(awk '/ MARKETING_VERSION =/ {print $3}' <<<"$settings")
+          build=$(awk '/ CURRENT_PROJECT_VERSION =/ {print $3}' <<<"$settings")
+          json_version=$(plutil -extract latestVersion.versionName raw version.json)
+          json_build=$(plutil -extract latestVersion.versionCode raw version.json)
+          [ "v$version" = "$GITHUB_REF_NAME" ] || { echo "::error::tag $GITHUB_REF_NAME != MARKETING_VERSION $version"; exit 1; }
+          [ "$json_version" = "$version" ] && [ "$json_build" = "$build" ] || {
+            echo "::error::version.json ($json_version/$json_build) != project ($version/$build)"; exit 1; }
+          echo "VERSION=$version" >> "$GITHUB_ENV"
 
       - name: Import signing certificate
         env:
@@ -36,41 +56,51 @@ jobs:
           security set-keychain-settings -lut 21600 "$KEYCHAIN"
           security unlock-keychain -p "$KEYCHAIN_PWD" "$KEYCHAIN"
           security import "$RUNNER_TEMP/cert.p12" -P "$MACOS_CERTIFICATE_PWD" -A -t cert -f pkcs12 -k "$KEYCHAIN"
+          rm "$RUNNER_TEMP/cert.p12"
           security set-key-partition-list -S apple-tool:,apple: -k "$KEYCHAIN_PWD" "$KEYCHAIN"
           security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
           echo "KEYCHAIN=$KEYCHAIN" >> "$GITHUB_ENV"
 
-      - name: Check tag matches app version
-        run: |
-          APP_VERSION=$(xcodebuild -project Sources/OpenKey/macOS/OpenKey.xcodeproj -target OpenKey -configuration Release -showBuildSettings | awk '/ MARKETING_VERSION =/ {print $3}')
-          [ "v$APP_VERSION" = "$GITHUB_REF_NAME" ] || { echo "Tag $GITHUB_REF_NAME does not match MARKETING_VERSION $APP_VERSION"; exit 1; }
-          echo "VERSION=$APP_VERSION" >> "$GITHUB_ENV"
-
       - name: Build
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
-          xcodebuild -project Sources/OpenKey/macOS/OpenKey.xcodeproj -scheme OpenKey -configuration Release \
-            -derivedDataPath build \
+          xcodebuild -project "$PROJECT" -scheme OpenKey -configuration Release -derivedDataPath build \
             CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="Developer ID Application" \
             CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO \
-            DEVELOPMENT_TEAM="${{ secrets.APPLE_TEAM_ID }}" \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
             OTHER_CODE_SIGN_FLAGS="--timestamp --keychain $KEYCHAIN" \
             build
-          echo "APP=build/Build/Products/Release/OpenKey.app" >> "$GITHUB_ENV"
+          codesign --verify --strict --verbose=2 "$APP"
 
       - name: Notarize and staple
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
-          ditto -c -k --keepParent "$APP" OpenKey-notarize.zip
-          xcrun notarytool submit OpenKey-notarize.zip --wait \
-            --apple-id "${{ secrets.APPLE_ID }}" --password "${{ secrets.APPLE_APP_PASSWORD }}" --team-id "${{ secrets.APPLE_TEAM_ID }}"
+          auth=(--apple-id "$APPLE_ID" --password "$APPLE_APP_PASSWORD" --team-id "$APPLE_TEAM_ID")
+          ditto -c -k --keepParent "$APP" notarize.zip
+          xcrun notarytool submit notarize.zip --wait --output-format json "${auth[@]}" | tee notarize.json
+          id=$(plutil -extract id raw notarize.json)
+          if [ "$(plutil -extract status raw notarize.json)" != "Accepted" ]; then
+            xcrun notarytool log "$id" "${auth[@]}"
+            exit 1
+          fi
           xcrun stapler staple "$APP"
           spctl -a -vv "$APP"
-          ditto -c -k --keepParent "$APP" OpenKey.zip
-          echo "SHA256=$(shasum -a 256 OpenKey.zip | cut -d' ' -f1)" >> "$GITHUB_ENV"
+          ditto -c -k --keepParent "$APP" "$ZIP"
+          echo "SHA256=$(shasum -a 256 "$ZIP" | cut -d' ' -f1)" >> "$GITHUB_ENV"
 
       - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" OpenKey.zip --title "OpenKey $VERSION" --generate-notes
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "$ZIP" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" "$ZIP" --title "OpenKey Next $VERSION" --generate-notes
+          fi
 
       - name: Update Homebrew tap
         env:
@@ -79,31 +109,29 @@ jobs:
         run: |
           git clone "https://x-access-token:$TAP_TOKEN@github.com/frzzyone/homebrew-tap.git" tap
           mkdir -p tap/Casks
-          cat > tap/Casks/openkey.rb <<EOF
-          cask "openkey" do
+          cat > tap/Casks/openkey-next.rb <<EOF
+          cask "openkey-next" do
             version "$VERSION"
             sha256 "$SHA256"
 
-            url "https://github.com/frzzyone/OpenKey/releases/download/v#{version}/OpenKey.zip"
-            name "OpenKey"
-            desc "Vietnamese input method"
-            homepage "https://github.com/frzzyone/OpenKey"
+            url "https://github.com/frzzyone/openkey-next/releases/download/v#{version}/OpenKey-Next.zip"
+            name "OpenKey Next"
+            desc "Vietnamese input method, continuation of OpenKey"
+            homepage "https://github.com/frzzyone/openkey-next"
 
             depends_on macos: ">= :ventura"
 
-            app "OpenKey.app"
+            app "OpenKey Next.app"
 
-            uninstall quit: "com.tuyenmai.openkey"
+            uninstall quit: "io.github.frzzyone.openkey-next"
 
-            zap trash: [
-              "~/Library/Application Support/OpenKey",
-              "~/Library/Preferences/com.tuyenmai.openkey.plist",
-            ]
+            zap trash: "~/Library/Preferences/io.github.frzzyone.openkey-next.plist"
           end
           EOF
           cd tap
+          git add Casks/openkey-next.rb
+          if git diff --cached --quiet; then echo "cask already up to date"; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add Casks/openkey.rb
-          git commit -m "openkey $VERSION"
+          git commit -m "openkey-next $VERSION"
           git push
