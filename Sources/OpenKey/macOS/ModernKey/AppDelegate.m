@@ -320,8 +320,10 @@ extern bool convertToolDontAlertWhenCompleted;
 }
 
 -(void)setRunOnStartup:(BOOL)val {
-    CFStringRef appId = (__bridge CFStringRef)@"com.tuyenmai.OpenKeyHelper";
-    SMLoginItemSetEnabled(appId, val);
+    NSError *error = nil;
+    SMAppService *service = [SMAppService mainAppService];
+    if (!(val ? [service registerAndReturnError:&error] : [service unregisterAndReturnError:&error]))
+        NSLog(@"OpenKey: login item %@ failed: %@", val ? @"register" : @"unregister", error);
 }
 
 -(void)setGrayIcon:(BOOL)val {
