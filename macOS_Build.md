@@ -1,8 +1,8 @@
-## Cách build OpenKey Next cho macOS
+## Cách build Tinykey cho macOS
 
 Yêu cầu: macOS Ventura (13) trở lên, Xcode 15 trở lên.
 
-**Bằng Xcode:** mở `Sources/OpenKey/macOS/OpenKey.xcodeproj`, chọn team của bạn trong *Signing & Capabilities*, rồi vào *Product → Archive → Distribute App → Custom → Copy App* để lấy `OpenKey Next.app`.
+**Bằng Xcode:** mở `Sources/OpenKey/macOS/OpenKey.xcodeproj`, chọn team của bạn trong *Signing & Capabilities*, rồi vào *Product → Archive → Distribute App → Custom → Copy App* để lấy `Tinykey.app`.
 
 **Bằng dòng lệnh:**
 ```sh
@@ -11,7 +11,7 @@ xcodebuild -project Sources/OpenKey/macOS/OpenKey.xcodeproj -scheme OpenKey -con
 open build/Build/Products/Release
 ```
 
-Chép `OpenKey Next.app` vào `/Applications` rồi cấp quyền ở *System Settings → Privacy & Security → Accessibility*. Mỗi lần build lại, nên ký bằng cùng một certificate để macOS giữ quyền Accessibility.
+Chép `Tinykey.app` vào `/Applications` rồi cấp quyền ở *System Settings → Privacy & Security → Accessibility*. Mỗi lần build lại, nên ký bằng cùng một certificate để macOS giữ quyền Accessibility.
 
 Kiểm tra nhanh phần mã hoá phím tắt:
 ```sh

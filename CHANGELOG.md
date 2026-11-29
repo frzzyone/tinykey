@@ -1,13 +1,17 @@
-# OpenKey Change Log
+# Tinykey Change Log
 
-##### OpenKey Next 2.1.0 (macOS)
-- Đổi tên thành OpenKey Next (bundle ID mới), tự nhập cấu hình và gõ tắt từ OpenKey gốc.
-- Hỗ trợ macOS 13 Ventura đến macOS 26 Tahoe; bản phát hành ký Developer ID và notarize, cài bằng `brew install --cask frzzyone/tap/openkey-next`.
+##### Tinykey 2.1.0
+Bản đầu tiên của Tinykey, tiếp nối OpenKey 2.0.5 của Mai Vũ Tuyên.
+- Tên mới Tinykey (bundle ID mới); lần chạy đầu tự nhập cấu hình, gõ tắt và chế độ theo ứng dụng từ OpenKey.
+- Hỗ trợ macOS 13 Ventura đến macOS 26 Tahoe; bản phát hành ký Developer ID và notarize, cài bằng `brew install --cask frzzyone/tap/tinykey`.
 - Bảng điều khiển mới (SwiftUI).
 - Dùng được phím 🌐 (Globe/fn) làm phím chuyển Anh/Việt; không cần tắt tác vụ 🌐 của macOS, và từ đầu tiên sau khi chuyển được gõ đúng.
 - Bộ gõ tự bật lại khi macOS tạm vô hiệu hóa (trước đây phải khởi động lại).
-- Khởi động cùng macOS dùng API mới (SMAppService).
+- Khởi động cùng macOS dùng API mới (SMAppService); kiểm tra bản mới qua GitHub Releases.
 - Sửa lỗi rò rỉ bộ nhớ khi bật "Tắt tiếng Việt khi bộ gõ hệ thống khác tiếng Anh", lỗi khôi phục cấu hình mặc định, và nhiều lỗi khác.
+- Bỏ: bảng mã cũ (TCVN3, VNI Windows, Unicode tổ hợp, CP1258) — chỉ còn Unicode; công cụ chuyển mã; biểu tượng trên Dock; biểu tượng màu; tiếng beep; bản Windows/Linux.
+
+# OpenKey Change Log (bản gốc)
 
 ##### OpenKey for Linux: (in development)
 

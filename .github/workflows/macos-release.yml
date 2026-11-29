@@ -1,4 +1,4 @@
-# Builds, Developer ID-signs, notarizes and publishes OpenKey Next when a tag like v2.1.0 is pushed,
+# Builds, Developer ID-signs, notarizes and publishes Tinykey when a tag like v2.1.0 is pushed,
 # then updates the cask in frzzyone/homebrew-tap. Safe to re-run for the same tag.
 #
 # Before tagging: bump MARKETING_VERSION (and CURRENT_PROJECT_VERSION) to match the tag.
@@ -23,8 +23,8 @@ permissions:
 
 env:
   PROJECT: Sources/OpenKey/macOS/OpenKey.xcodeproj
-  APP: build/Build/Products/Release/OpenKey Next.app
-  ZIP: OpenKey-Next.zip
+  APP: build/Build/Products/Release/Tinykey.app
+  ZIP: Tinykey.zip
 
 jobs:
   release:
@@ -93,7 +93,7 @@ jobs:
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
             gh release upload "$GITHUB_REF_NAME" "$ZIP" --clobber
           else
-            gh release create "$GITHUB_REF_NAME" "$ZIP" --title "OpenKey Next $VERSION" --generate-notes
+            gh release create "$GITHUB_REF_NAME" "$ZIP" --title "Tinykey $VERSION" --generate-notes
           fi
 
       - name: Update Homebrew tap
@@ -103,29 +103,29 @@ jobs:
         run: |
           git clone "https://x-access-token:$TAP_TOKEN@github.com/frzzyone/homebrew-tap.git" tap
           mkdir -p tap/Casks
-          cat > tap/Casks/openkey-next.rb <<EOF
-          cask "openkey-next" do
+          cat > tap/Casks/tinykey.rb <<EOF
+          cask "tinykey" do
             version "$VERSION"
             sha256 "$SHA256"
 
-            url "https://github.com/frzzyone/openkey-next/releases/download/v#{version}/OpenKey-Next.zip"
-            name "OpenKey Next"
-            desc "Vietnamese input method, continuation of OpenKey"
-            homepage "https://github.com/frzzyone/openkey-next"
+            url "https://github.com/frzzyone/tinykey/releases/download/v#{version}/Tinykey.zip"
+            name "Tinykey"
+            desc "Vietnamese input method based on OpenKey"
+            homepage "https://github.com/frzzyone/tinykey"
 
             depends_on macos: ">= :ventura"
 
-            app "OpenKey Next.app"
+            app "Tinykey.app"
 
-            uninstall quit: "io.github.frzzyone.openkey-next"
+            uninstall quit: "io.github.frzzyone.tinykey"
 
-            zap trash: "~/Library/Preferences/io.github.frzzyone.openkey-next.plist"
+            zap trash: "~/Library/Preferences/io.github.frzzyone.tinykey.plist"
           end
           EOF
           cd tap
-          git add Casks/openkey-next.rb
+          git add Casks/tinykey.rb
           if git diff --cached --quiet; then echo "cask already up to date"; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "openkey-next $VERSION"
+          git commit -m "tinykey $VERSION"
           git push

@@ -155,7 +155,7 @@ struct SystemTab: View {
                 HStack {
                     Button("Khôi phục mặc định…", action: resetDefaults)
                     Spacer()
-                    Button("Thoát OpenKey Next") { NSApp.terminate(nil) }
+                    Button("Thoát Tinykey") { NSApp.terminate(nil) }
                 }
             }
         }
@@ -179,14 +179,14 @@ struct AboutTab: View {
     var body: some View {
         VStack(spacing: 10) {
             Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 96, height: 96)
-            Text("OpenKey Next").font(.title.bold())
+            Text("Tinykey").font(.title.bold())
             Text("Bộ gõ Tiếng Việt nguồn mở cho macOS").foregroundStyle(.secondary)
             Text("Phiên bản \(Bundle.main.shortVersion) (build \(Bundle.main.build)) · \(OpenKeyManager.getBuildDate() ?? "")")
                 .font(.callout).foregroundStyle(.secondary)
             HStack(spacing: 16) {
-                Link("Mã nguồn", destination: URL(string: "https://github.com/frzzyone/openkey-next")!)
-                Link("Báo lỗi", destination: URL(string: "https://github.com/frzzyone/openkey-next/issues")!)
-                Link("Bản phát hành", destination: URL(string: "https://github.com/frzzyone/openkey-next/releases")!)
+                Link("Mã nguồn", destination: URL(string: "https://github.com/frzzyone/tinykey")!)
+                Link("Báo lỗi", destination: URL(string: "https://github.com/frzzyone/tinykey/issues")!)
+                Link("Bản phát hành", destination: URL(string: "https://github.com/frzzyone/tinykey/releases")!)
             }
             .padding(.top, 6)
             HStack(spacing: 4) {
@@ -218,7 +218,7 @@ struct SwitchKeyEditor: View {
         Modifier(symbol: "⌥", bit: SwitchKey.option, help: "Option"),
         Modifier(symbol: "⌘", bit: SwitchKey.command, help: "Command"),
         Modifier(symbol: "⇧", bit: SwitchKey.shift, help: "Shift"),
-        Modifier(symbol: "🌐", bit: SwitchKey.fn, help: "Globe / fn. Khi dùng 🌐 để chuyển, OpenKey Next chặn tác vụ 🌐 của macOS (emoji, đổi bộ gõ…)"),
+        Modifier(symbol: "🌐", bit: SwitchKey.fn, help: "Globe / fn. Khi dùng 🌐 để chuyển, Tinykey chặn tác vụ 🌐 của macOS (emoji, đổi bộ gõ…)"),
     ]
 
     var body: some View {

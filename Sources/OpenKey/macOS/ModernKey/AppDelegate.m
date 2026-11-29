@@ -123,7 +123,7 @@ static const struct { const char* key; int* var; } kSettingVars[] = {
 
 -(void)askPermission {
     NSAlert *alert = [[NSAlert alloc] init];
-    [alert setMessageText: [NSString stringWithFormat:@"OpenKey Next cần bạn cấp quyền Accessibility để có thể hoạt động!"]];
+    [alert setMessageText: [NSString stringWithFormat:@"Tinykey cần bạn cấp quyền Accessibility để có thể hoạt động!"]];
     [alert setInformativeText:@"Vui lòng chạy lại ứng dụng sau khi cấp quyền."];
 
     [alert addButtonWithTitle:@"Không"];
@@ -307,7 +307,7 @@ static const struct { const char* key; int* var; } kSettingVars[] = {
     SMAppService *service = [SMAppService mainAppService];
     BOOL enabled = service.status == SMAppServiceStatusEnabled;
     if (val != enabled && !(val ? [service registerAndReturnError:&error] : [service unregisterAndReturnError:&error]))
-        NSLog(@"OpenKey Next: login item %@ failed: %@", val ? @"register" : @"unregister", error);
+        NSLog(@"Tinykey: login item %@ failed: %@", val ? @"register" : @"unregister", error);
     // keep the toggle truthful if registration failed or needs approval
     [[NSUserDefaults standardUserDefaults] setInteger:(service.status == SMAppServiceStatusEnabled) forKey:@"RunOnStartup"];
 }
