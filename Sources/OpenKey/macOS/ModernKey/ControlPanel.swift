@@ -36,9 +36,6 @@ final class Prefs: ObservableObject {
     var inputType: Binding<Int> {
         Binding(get: { self.int("InputType") }, set: { self.app.onInputTypeSelectedIndex(Int32($0)) })
     }
-    var codeTable: Binding<Int> {
-        Binding(get: { self.int("CodeTable") }, set: { self.app.onCodeTableChanged(Int32($0)) })
-    }
 
     var switchKey: SwitchKey { SwitchKey(defaultsValue: Int(app.switchKeyStatus)) }
     func save(_ key: SwitchKey) { app.applySetting("SwitchKeyStatus", value: key.defaultsValue) }
@@ -54,7 +51,6 @@ private let inputTypes = ["Telex", "VNI", "Simple Telex 1", "Simple Telex 2"]
 
 struct InputTab: View {
     @ObservedObject var p: Prefs
-    private let codeTables = OpenKeyManager.getTableCodes() as? [String] ?? []
 
     var body: some View {
         Form {
@@ -68,10 +64,6 @@ struct InputTab: View {
                     ForEach(inputTypes.indices, id: \.self) { Text(inputTypes[$0]).tag($0) }
                 }
                 .help("Lựa chọn kiểu gõ của bạn")
-                Picker("Bảng mã", selection: p.codeTable) {
-                    ForEach(codeTables.indices, id: \.self) { Text(codeTables[$0]).tag($0) }
-                }
-                .help("Chọn bảng mã cần gõ, thường là Unicode")
                 LabeledContent("Phím chuyển") { SwitchKeyEditor(p: p) }
                 Toggle("Kêu beep khi chuyển", isOn: p.switchKeyBit(SwitchKey.beep))
                     .help("Kêu tiếng beep mỗi khi chuyển chế độ, không có tác dụng với tính năng chuyển chế độ thông minh")
@@ -99,7 +91,6 @@ struct InputTab: View {
                     .help("Tự động viết hoa sau dấu chấm ngắt câu và sau khi xuống dòng")
                 Toggle("Chuyển chế độ thông minh", isOn: p.toggle("UseSmartSwitchKey"))
                     .help("Tự ghi nhớ chế độ Tiếng Việt / English cho từng ứng dụng")
-                Toggle("Tự ghi nhớ bảng mã theo ứng dụng", isOn: p.toggle("vRememberCode"))
                 Toggle("Tạm tắt bộ gõ bằng phím ⌘", isOn: p.toggle("vTempOffOpenKey"))
                     .help("Bằng cách bấm phím Command, bộ gõ sẽ tạm ngừng hoạt động cho tới khi bạn gõ 1 từ mới.")
                 Toggle("Tắt tiếng Việt khi bộ gõ hệ thống khác tiếng Anh", isOn: p.toggle("vOtherLanguage"))

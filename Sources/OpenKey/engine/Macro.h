@@ -60,7 +60,6 @@ bool deleteMacro(const string& macroText);
 /**
  * When table code changed, we have to call this function to reload all macroContentCode
  */
-void onTableCodeChange();
 
 /**
  * Save all macro data to disk

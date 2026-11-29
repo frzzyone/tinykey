@@ -16,7 +16,6 @@
 #include "Vietnamese.h"
 #include "Macro.h"
 #include "SmartSwitchKey.h"
-#include "ConvertTool.h"
 
 #define IS_DEBUG 1
 
@@ -164,11 +163,6 @@ extern int vQuickStartConsonant;
  */
 extern int vQuickEndConsonant;
 
-/**
- * 0: No; 1: Yes
- * Auto remember table code for each application
- */
-extern int vRememberCode;
 
 /**
  * 0: No; 1: Yes

@@ -18,7 +18,6 @@
 #import "OpenKey-Swift.h"
 
 AppDelegate* appDelegate;
-extern void OnTableCodeChange(void);
 extern void OnInputMethodChanged(void);
 extern void RequestNewSession(void);
 extern void OnActiveAppChanged(void);
@@ -27,7 +26,7 @@ extern void OnSpellCheckingChanged(void);
 //see document in Engine.h
 int vLanguage = 1;
 int vInputType = 0;
-int vCodeTable = 0;
+int vCodeTable = 0; // engine character-table index: always 0, Unicode
 int vCheckSpelling = 1;
 int vUseModernOrthography = 1;
 int vQuickTelex = 0;
@@ -45,7 +44,6 @@ int vTempOffSpelling = 0;
 int vAllowConsonantZFWJ = 0;
 int vQuickStartConsonant = 0;
 int vQuickEndConsonant = 0;
-int vRememberCode = 1; //new on version 2.0
 int vOtherLanguage = 1; //new on version 2.0
 int vTempOffOpenKey = 0; //new on version 2.0
 
@@ -68,14 +66,12 @@ static const struct { const char* key; int* var; } kSettingVars[] = {
     {"SendKeyStepByStep", &vSendKeyStepByStep}, {"UseSmartSwitchKey", &vUseSmartSwitchKey},
     {"UpperCaseFirstChar", &vUpperCaseFirstChar}, {"vTempOffSpelling", &vTempOffSpelling},
     {"vAllowConsonantZFWJ", &vAllowConsonantZFWJ}, {"vQuickStartConsonant", &vQuickStartConsonant},
-    {"vQuickEndConsonant", &vQuickEndConsonant}, {"vRememberCode", &vRememberCode},
+    {"vQuickEndConsonant", &vQuickEndConsonant},
     {"vOtherLanguage", &vOtherLanguage}, {"vTempOffOpenKey", &vTempOffOpenKey},
     {"vFixChromiumBrowser", &vFixChromiumBrowser}, {"vPerformLayoutCompat", &vPerformLayoutCompat},
     {"vShowIconOnDock", &vShowIconOnDock}, {"SwitchKeyStatus", &vSwitchKeyStatus},
 };
 
-extern int convertToolHotKey;
-extern bool convertToolDontAlertWhenCompleted;
 
 @interface AppDelegate ()
 
@@ -84,7 +80,6 @@ extern bool convertToolDontAlertWhenCompleted;
 
 @implementation AppDelegate {
     NSWindowController *_macroWC;
-    NSWindowController *_convertWC;
     
     NSStatusItem *statusItem;
     NSMenu *theMenu;
@@ -96,14 +91,6 @@ extern bool convertToolDontAlertWhenCompleted;
     NSMenuItem* mnuSimpleTelex1;
     NSMenuItem* mnuSimpleTelex2;
     
-    NSMenuItem* mnuUnicode;
-    NSMenuItem* mnuTCVN;
-    NSMenuItem* mnuVNIWindows;
-    
-    NSMenuItem* mnuUnicodeComposite;
-    NSMenuItem* mnuVietnameseLocaleCP1258;
-    
-    NSMenuItem* mnuQuickConvert;
 }
 
 // First launch only: bring over settings, macros and per-app memory from the original OpenKey.
@@ -217,7 +204,6 @@ extern bool convertToolDontAlertWhenCompleted;
                 [self onControlPanelSelected];
             }
         }
-        [self setQuickConvertString];
     });
     
     //load default config if is first launch
@@ -261,21 +247,6 @@ extern bool convertToolDontAlertWhenCompleted;
     
     [theMenu addItem:[NSMenuItem separatorItem]];
     
-    mnuUnicode = [theMenu addItemWithTitle:@"Unicode dựng sẵn" action:@selector(onCodeSelected:) keyEquivalent:@""];
-    mnuUnicode.tag = 0;
-    mnuTCVN = [theMenu addItemWithTitle:@"TCVN3 (ABC)" action:@selector(onCodeSelected:) keyEquivalent:@""];
-    mnuTCVN.tag = 1;
-    mnuVNIWindows = [theMenu addItemWithTitle:@"VNI Windows" action:@selector(onCodeSelected:) keyEquivalent:@""];
-    mnuVNIWindows.tag = 2;
-    NSMenuItem* menuCode = [theMenu addItemWithTitle:@"Bảng mã khác" action:nil keyEquivalent:@""];
-    
-    [theMenu addItem:[NSMenuItem separatorItem]];
-    
-    [theMenu addItemWithTitle:@"Công cụ chuyển mã..." action:@selector(onConvertTool) keyEquivalent:@""];
-    mnuQuickConvert = [theMenu addItemWithTitle:@"Chuyển mã nhanh" action:@selector(onQuickConvert) keyEquivalent:@""];
-    
-    [theMenu addItem:[NSMenuItem separatorItem]];
-    
     [theMenu addItemWithTitle:@"Bảng điều khiển..." action:@selector(onControlPanelSelected) keyEquivalent:@""];
     [theMenu addItemWithTitle:@"Gõ tắt..." action:@selector(onMacroSelected) keyEquivalent:@""];
     [theMenu addItemWithTitle:@"Giới thiệu" action:@selector(onAboutSelected) keyEquivalent:@""];
@@ -285,7 +256,6 @@ extern bool convertToolDontAlertWhenCompleted;
     
     
     [self setInputTypeMenu:menuInputType];
-    [self setCodeMenu:menuCode];
     
     //set menu
     [statusItem setMenu:theMenu];
@@ -293,49 +263,10 @@ extern bool convertToolDontAlertWhenCompleted;
     [self fillData];
 }
 
--(void)setQuickConvertString {
-    NSMutableString* hotKey = [NSMutableString stringWithString:@""];
-    bool hasAdd = false;
-    if (convertToolHotKey & 0x100) {
-        [hotKey appendString:@"⌃"];
-        hasAdd = true;
-    }
-    if (convertToolHotKey & 0x200) {
-        if (hasAdd)
-            [hotKey appendString:@" + "];
-        [hotKey appendString:@"⌥"];
-        hasAdd = true;
-    }
-    if (convertToolHotKey & 0x400) {
-        if (hasAdd)
-            [hotKey appendString:@" + "];
-        [hotKey appendString:@"⌘"];
-        hasAdd = true;
-    }
-    if (convertToolHotKey & 0x800) {
-        if (hasAdd)
-            [hotKey appendString:@" + "];
-        [hotKey appendString:@"⇧"];
-        hasAdd = true;
-    }
-    
-    unsigned short k = ((convertToolHotKey>>24) & 0xFF);
-    if (k != 0xFE) {
-        if (hasAdd)
-            [hotKey appendString:@" + "];
-        if (k == kVK_Space)
-            [hotKey appendFormat:@"%@", @"␣ "];
-        else
-            [hotKey appendFormat:@"%c", k];
-    }
-    [mnuQuickConvert setTitle: hasAdd ? [NSString stringWithFormat:@"Chuyển mã nhanh - [%@]", [hotKey uppercaseString]] : @"Chuyển mã nhanh"];
-}
-
 -(void)loadDefaultConfig {
     vLanguage = 1; [[NSUserDefaults standardUserDefaults] setInteger:vLanguage forKey:@"InputMethod"];
     vInputType = 0; [[NSUserDefaults standardUserDefaults] setInteger:vInputType forKey:@"InputType"];
     vCheckSpelling = 1; [[NSUserDefaults standardUserDefaults] setInteger:vCheckSpelling forKey:@"Spelling"];
-    vCodeTable = 0; [[NSUserDefaults standardUserDefaults] setInteger:vCodeTable forKey:@"CodeTable"];
     vSwitchKeyStatus = DEFAULT_SWITCH_STATUS; [[NSUserDefaults standardUserDefaults] setInteger:vSwitchKeyStatus forKey:@"SwitchKeyStatus"];
     vQuickTelex = 0; [[NSUserDefaults standardUserDefaults] setInteger:vQuickTelex forKey:@"QuickTelex"];
     vUseModernOrthography = 0; [[NSUserDefaults standardUserDefaults] setInteger:vUseModernOrthography forKey:@"ModernOrthography"];
@@ -350,7 +281,6 @@ extern bool convertToolDontAlertWhenCompleted;
     vAllowConsonantZFWJ = 0;[[NSUserDefaults standardUserDefaults] setInteger:vAllowConsonantZFWJ forKey:@"vAllowConsonantZFWJ"];
     vQuickStartConsonant = 0;[[NSUserDefaults standardUserDefaults] setInteger:vQuickStartConsonant forKey:@"vQuickStartConsonant"];
     vQuickEndConsonant = 0;[[NSUserDefaults standardUserDefaults] setInteger:vQuickEndConsonant forKey:@"vQuickEndConsonant"];
-    vRememberCode = 1;[[NSUserDefaults standardUserDefaults] setInteger:vRememberCode forKey:@"vRememberCode"];
     vOtherLanguage = 1;[[NSUserDefaults standardUserDefaults] setInteger:vOtherLanguage forKey:@"vOtherLanguage"];
     vTempOffOpenKey = 0;[[NSUserDefaults standardUserDefaults] setInteger:vTempOffOpenKey forKey:@"vTempOffOpenKey"];
     vShowIconOnDock = 0;[[NSUserDefaults standardUserDefaults] setInteger:vShowIconOnDock forKey:@"vShowIconOnDock"];
@@ -364,7 +294,6 @@ extern bool convertToolDontAlertWhenCompleted;
     [self setRunOnStartup:YES];
 
     // apply the side effects the individual settings would have triggered
-    OnTableCodeChange();
     OnSpellCheckingChanged();
     [self showIconOnDock:NO];
 
@@ -432,18 +361,6 @@ extern bool convertToolDontAlertWhenCompleted;
     [theMenu setSubmenu:sub forItem:parent];
 }
 
-- (void)setCodeMenu:(NSMenuItem*) parent {
-    //sub for Code
-    NSMenu *sub = [[NSMenu alloc] initWithTitle:@""];
-    [sub setAutoenablesItems:NO];
-    mnuUnicodeComposite = [sub addItemWithTitle:@"Unicode tổ hợp" action:@selector(onCodeSelected:) keyEquivalent:@""];
-    mnuUnicodeComposite.tag = 3;
-    mnuVietnameseLocaleCP1258 = [sub addItemWithTitle:@"Vietnamese Locale CP 1258" action:@selector(onCodeSelected:) keyEquivalent:@""];
-    mnuVietnameseLocaleCP1258.tag = 4;
-    
-    [theMenu setSubmenu:sub forItem:parent];
-}
-
 - (void) fillData {
     //fill data
     NSInteger intInputMethod = [[NSUserDefaults standardUserDefaults] integerForKey:@"InputMethod"];
@@ -482,24 +399,6 @@ extern bool convertToolDontAlertWhenCompleted;
     if (vSwitchKeyStatus == 0)
         vSwitchKeyStatus = DEFAULT_SWITCH_STATUS;
     
-    NSInteger intCode = [[NSUserDefaults standardUserDefaults] integerForKey:@"CodeTable"];
-    [mnuUnicode setState:NSControlStateValueOff];
-    [mnuTCVN setState:NSControlStateValueOff];
-    [mnuVNIWindows setState:NSControlStateValueOff];
-    [mnuUnicodeComposite setState:NSControlStateValueOff];
-    [mnuVietnameseLocaleCP1258 setState:NSControlStateValueOff];
-    if (intCode == 0) {
-        [mnuUnicode setState:NSControlStateValueOn];
-    } else if (intCode == 1) {
-        [mnuTCVN setState:NSControlStateValueOn];
-    } else if (intCode == 2) {
-        [mnuVNIWindows setState:NSControlStateValueOn];
-    } else if (intCode == 3) {
-        [mnuUnicodeComposite setState:NSControlStateValueOn];
-    } else if (intCode == 4) {
-        [mnuVietnameseLocaleCP1258 setState:NSControlStateValueOn];
-    }
-    vCodeTable = (int)intCode;
 }
 
 -(void)onImputMethodChanged:(BOOL)willNotify {
@@ -531,38 +430,6 @@ extern bool convertToolDontAlertWhenCompleted;
     [[NSUserDefaults standardUserDefaults] setInteger:index forKey:@"InputType"];
     vInputType = index;
     [self fillData];
-}
-
-- (void)onCodeTableChanged:(int)index {
-    [[NSUserDefaults standardUserDefaults] setInteger:index forKey:@"CodeTable"];
-    vCodeTable = index;
-    [self fillData];
-    OnTableCodeChange();
-}
-
-- (void)onCodeSelected:(id)sender {
-    NSMenuItem *menuItem = (NSMenuItem*) sender;
-    [self onCodeTableChanged:(int)menuItem.tag];
-}
-
--(void)onConvertTool {
-    if (_convertWC == nil) {
-        _convertWC = [[NSStoryboard storyboardWithName:@"Main" bundle:nil] instantiateControllerWithIdentifier:@"ConvertWindow"];
-    }
-    if ([_convertWC.window isVisible])
-        return;
-    [_convertWC.window makeKeyAndOrderFront:nil];
-    [_convertWC.window setLevel:NSFloatingWindowLevel];
-}
-
--(void)onQuickConvert {
-    if ([OpenKeyManager quickConvert]) {
-        if (!convertToolDontAlertWhenCompleted) {
-            [OpenKeyManager showMessage: nil message:@"Chuyển mã thành công!" subMsg:@"Kết quả đã được lưu trong clipboard."];
-        }
-    } else {
-        [OpenKeyManager showMessage: nil message:@"Không có dữ liệu trong clipboard!" subMsg:@"Hãy sao chép một đoạn text để chuyển đổi!"];
-    }
 }
 
 -(void) onControlPanelSelected {

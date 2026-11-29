@@ -18,12 +18,10 @@ typedef void (^CheckNewVersionCallback)(void);
 +(BOOL)initEventTap;
 +(BOOL)stopEventTap;
 
-+(NSArray*)getTableCodes;
 
 +(NSString*)getBuildDate;
 +(void)showMessage:(NSWindow*)window message:(NSString*)msg subMsg:(NSString*)subMsg;
 
-+(BOOL)quickConvert;
 
 +(void)checkNewVersion:(NSWindow*)parent callbackFunc:(CheckNewVersionCallback) callback;
 @end

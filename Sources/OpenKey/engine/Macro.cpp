@@ -239,12 +239,6 @@ bool deleteMacro(const string& macroText) {
     return false;
 }
 
-void onTableCodeChange() {
-    for (std::map<vector<Uint32>, MacroData>::iterator it = macroMap.begin(); it != macroMap.end(); ++it) {
-        convert(it->second.macroContent, it->second.macroContentCode);
-    }
-}
-
 void saveToFile(const string& path) {
     ofstream myfile;
     myfile.open(path.c_str());

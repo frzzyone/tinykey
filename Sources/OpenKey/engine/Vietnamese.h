@@ -26,7 +26,6 @@ extern vector<Uint16> _standaloneWbad;
 extern vector<vector<Uint16>> _doubleWAllowed;
 
 extern map<Uint32, vector<Uint16>> _codeTable[];
-extern Uint16 _unicodeCompoundMark[];
 
 extern map<Uint32, vector<Uint16>> _quickTelex;
 extern map<Uint16, vector<Uint16>> _quickStartConsonant;

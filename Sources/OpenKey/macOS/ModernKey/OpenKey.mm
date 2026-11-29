@@ -54,17 +54,16 @@ extern "C" {
                                @"com.sublimetext.2",
                              ];
     
-    //app which error with unicode Compound
-    NSArray* _unicodeCompoundApp = @[@"com.apple.",
-                                     @"com.google.Chrome", @"com.brave.Browser",
-                                     @"com.microsoft.edgemac.Dev", @"com.microsoft.edgemac.Beta", @"com.microsoft.Edge.Dev", @"com.microsoft.Edge"];
+    //browsers that need the "Sửa lỗi trên Chromium" workaround
+    NSArray* _chromiumApps = @[@"com.google.Chrome", @"com.brave.Browser",
+                               @"com.microsoft.edgemac.Dev", @"com.microsoft.edgemac.Beta", @"com.microsoft.Edge.Dev", @"com.microsoft.Edge"];
     NSArray* _recommendWorkaroundDisabledApp = @[@"com.apple.Spotlight"];
     
     CGEventSourceRef myEventSource = NULL;
     vKeyHookState* pData;
     CGEventRef eventBackSpaceDown;
     CGEventRef eventBackSpaceUp;
-    UniChar _newChar, _newCharHi;
+    UniChar _newChar;
     CGEventRef _newEventDown, _newEventUp;
     CGKeyCode _keycode;
     CGEventFlags _flag, _lastFlag = 0, _privateFlag;
@@ -75,9 +74,6 @@ extern "C" {
     bool _willContinuteSending = false;
     bool _willSendControlKey = false;
     
-    vector<Uint16> _syncKey;
-    
-    Uint16 _uniChar[2];
     int _i, _j, _k;
     Uint32 _tempChar;
     bool _hasJustUsedHotKey = false;
@@ -90,7 +86,6 @@ extern "C" {
     
     void OpenKeyInit() {
         //load saved data
-        LOAD_DATA(vCodeTable, CodeTable); if (vCodeTable < 0) vCodeTable = 0;
         LOAD_DATA(vCheckSpelling, Spelling);
         LOAD_DATA(vQuickTelex, QuickTelex);
         LOAD_DATA(vUseModernOrthography, ModernOrthography);
@@ -107,7 +102,6 @@ extern "C" {
         LOAD_DATA(vAllowConsonantZFWJ, vAllowConsonantZFWJ);
         LOAD_DATA(vQuickEndConsonant, vQuickEndConsonant);
         LOAD_DATA(vQuickStartConsonant, vQuickStartConsonant);
-        LOAD_DATA(vRememberCode, vRememberCode);
         LOAD_DATA(vOtherLanguage, vOtherLanguage);
         LOAD_DATA(vTempOffOpenKey, vTempOffOpenKey);
         
@@ -129,29 +123,12 @@ extern "C" {
         //init and load smart switch key data
         data = [prefs objectForKey:@"smartSwitchKey"];
         initSmartSwitchKey((Byte*)data.bytes, (int)data.length);
-        
-        //init convert tool
-        convertToolDontAlertWhenCompleted = ![prefs boolForKey:@"convertToolDontAlertWhenCompleted"];
-        convertToolToAllCaps = [prefs boolForKey:@"convertToolToAllCaps"];
-        convertToolToAllNonCaps = [prefs boolForKey:@"convertToolToAllNonCaps"];
-        convertToolToCapsFirstLetter = [prefs boolForKey:@"convertToolToCapsFirstLetter"];
-        convertToolToCapsEachWord = [prefs boolForKey:@"convertToolToCapsEachWord"];
-        convertToolRemoveMark = [prefs boolForKey:@"convertToolRemoveMark"];
-        convertToolFromCode = [prefs integerForKey:@"convertToolFromCode"];
-        convertToolToCode = [prefs integerForKey:@"convertToolToCode"];
-        convertToolHotKey = (int)[prefs integerForKey:@"convertToolHotKey"];
-        if (convertToolHotKey == 0) {
-            convertToolHotKey = EMPTY_HOTKEY;
-        }
     }
+
     
     void RequestNewSession() {
         //send event signal to Engine
         vKeyHandleEvent(vKeyEvent::Mouse, vKeyEventState::MouseDown, 0);
-        
-        if (IS_DOUBLE_CODE(vCodeTable)) { //VNI
-            _syncKey.clear();
-        }
     }
     
     void queryFrontMostApp() {
@@ -163,18 +140,6 @@ extern "C" {
         }
     }
     
-    NSString* ConvertUtil(NSString* str) {
-        return [NSString stringWithUTF8String:convertUtil([str UTF8String]).c_str()];
-    }
-    
-    BOOL containUnicodeCompoundApp(NSString* topApp) {
-        if (topApp == nil) return false;
-        for (_j = 0; _j < [_unicodeCompoundApp count]; _j++) {
-            if ([topApp hasPrefix:[_unicodeCompoundApp objectAtIndex:_j]] || [[_unicodeCompoundApp objectAtIndex:_j] isEqualToString:topApp])
-                return true;
-        }
-        return false;
-    }
 
     BOOL isSpotlightVisible() {
         NSArray *windows = CFBridgingRelease(CGWindowListCopyWindowInfo(kCGWindowListOptionOnScreenOnly | kCGWindowListExcludeDesktopElements,
@@ -207,48 +172,28 @@ extern "C" {
     
     void OnActiveAppChanged() { //use for smart switch key; improved on Sep 28th, 2019
         queryFrontMostApp();
-        _languageTemp = getAppInputMethodStatus(string(_frontMostApp.UTF8String), vLanguage | (vCodeTable << 1));
+        _languageTemp = getAppInputMethodStatus(string(_frontMostApp.UTF8String), vLanguage);
         if ((_languageTemp & 0x01) != vLanguage) { //for input method
             if (_languageTemp != -1) {
-                vLanguage = _languageTemp;
+                vLanguage = _languageTemp & 0x01; // data saved by OpenKey also holds a code table in the upper bits
                 [appDelegate onImputMethodChanged:NO];
                 startNewSession();
             } else {
                 saveSmartSwitchKeyData();
             }
         }
-        if (vRememberCode && (_languageTemp >> 1) != vCodeTable) { //for remember table code feature
-            if (_languageTemp != -1) {
-                [appDelegate onCodeTableChanged:(_languageTemp >> 1)];
-            } else {
-                saveSmartSwitchKeyData();
-            }
-        }
-    }
-    
-    void OnTableCodeChange() {
-        onTableCodeChange();
-        if (vRememberCode) {
-            queryFrontMostApp();
-            setAppInputMethodStatus(string(_frontMostApp.UTF8String), vLanguage | (vCodeTable << 1));
-            saveSmartSwitchKeyData();
-        }
     }
     
     void OnInputMethodChanged() {
         if (vUseSmartSwitchKey) {
             queryFrontMostApp();
-            setAppInputMethodStatus(string(_frontMostApp.UTF8String), vLanguage | (vCodeTable << 1));
+            setAppInputMethodStatus(string(_frontMostApp.UTF8String), vLanguage);
             saveSmartSwitchKeyData();
         }
     }
     
     void OnSpellCheckingChanged() {
         vSetCheckSpelling();
-    }
-    
-    void InsertKeyLength(const Uint8& len) {
-        _syncKey.push_back(len);
     }
     
     void SendPureCharacter(const Uint16& ch) {
@@ -260,17 +205,11 @@ extern "C" {
         CGEventTapPostEvent(_proxy, _newEventUp);
         CFRelease(_newEventDown);
         CFRelease(_newEventUp);
-        if (IS_DOUBLE_CODE(vCodeTable)) {
-            InsertKeyLength(1);
-        }
     }
     
     void SendKeyCode(Uint32 data) {
         _newChar = (Uint16)data;
         if (!(data & CHAR_CODE_MASK)) {
-            if (IS_DOUBLE_CODE(vCodeTable)) //VNI
-                InsertKeyLength(1);
-            
             _newEventDown = CGEventCreateKeyboardEvent(myEventSource, _newChar, true);
             _newEventUp = CGEventCreateKeyboardEvent(myEventSource, _newChar, false);
             _privateFlag = CGEventGetFlags(_newEventDown);
@@ -284,63 +223,19 @@ extern "C" {
             
             CGEventSetFlags(_newEventDown, _privateFlag);
             CGEventSetFlags(_newEventUp, _privateFlag);
-            CGEventTapPostEvent(_proxy, _newEventDown);
-            CGEventTapPostEvent(_proxy, _newEventUp);
         } else {
-            if (vCodeTable == 0) { //unicode 2 bytes code
-                _newEventDown = CGEventCreateKeyboardEvent(myEventSource, 0, true);
-                _newEventUp = CGEventCreateKeyboardEvent(myEventSource, 0, false);
-                CGEventKeyboardSetUnicodeString(_newEventDown, 1, &_newChar);
-                CGEventKeyboardSetUnicodeString(_newEventUp, 1, &_newChar);
-                CGEventTapPostEvent(_proxy, _newEventDown);
-                CGEventTapPostEvent(_proxy, _newEventUp);
-            } else if (vCodeTable == 1 || vCodeTable == 2 || vCodeTable == 4) { //others such as VNI Windows, TCVN3: 1 byte code
-                _newCharHi = HIBYTE(_newChar);
-                _newChar = LOBYTE(_newChar);
-                
-                _newEventDown = CGEventCreateKeyboardEvent(myEventSource, 0, true);
-                _newEventUp = CGEventCreateKeyboardEvent(myEventSource, 0, false);
-                CGEventKeyboardSetUnicodeString(_newEventDown, 1, &_newChar);
-                CGEventKeyboardSetUnicodeString(_newEventUp, 1, &_newChar);
-                CGEventTapPostEvent(_proxy, _newEventDown);
-                CGEventTapPostEvent(_proxy, _newEventUp);
-                if (_newCharHi > 32) {
-                    if (vCodeTable == 2) //VNI
-                        InsertKeyLength(2);
-                    CFRelease(_newEventDown);
-                    CFRelease(_newEventUp);
-                    _newEventDown = CGEventCreateKeyboardEvent(myEventSource, 0, true);
-                    _newEventUp = CGEventCreateKeyboardEvent(myEventSource, 0, false);
-                    CGEventKeyboardSetUnicodeString(_newEventDown, 1, &_newCharHi);
-                    CGEventKeyboardSetUnicodeString(_newEventUp, 1, &_newCharHi);
-                    CGEventTapPostEvent(_proxy, _newEventDown);
-                    CGEventTapPostEvent(_proxy, _newEventUp);
-                } else {
-                    if (vCodeTable == 2) //VNI
-                        InsertKeyLength(1);
-                }
-            } else if (vCodeTable == 3) { //Unicode Compound
-                _newCharHi = (_newChar >> 13);
-                _newChar &= 0x1FFF;
-                _uniChar[0] = _newChar;
-                _uniChar[1] = _newCharHi > 0 ? (_unicodeCompoundMark[_newCharHi - 1]) : 0;
-                InsertKeyLength(_newCharHi > 0 ? 2 : 1);
-                _newEventDown = CGEventCreateKeyboardEvent(myEventSource, 0, true);
-                _newEventUp = CGEventCreateKeyboardEvent(myEventSource, 0, false);
-                CGEventKeyboardSetUnicodeString(_newEventDown, (_newCharHi > 0 ? 2 : 1), _uniChar);
-                CGEventKeyboardSetUnicodeString(_newEventUp, (_newCharHi > 0 ? 2 : 1), _uniChar);
-                CGEventTapPostEvent(_proxy, _newEventDown);
-                CGEventTapPostEvent(_proxy, _newEventUp);
-            }
+            _newEventDown = CGEventCreateKeyboardEvent(myEventSource, 0, true);
+            _newEventUp = CGEventCreateKeyboardEvent(myEventSource, 0, false);
+            CGEventKeyboardSetUnicodeString(_newEventDown, 1, &_newChar);
+            CGEventKeyboardSetUnicodeString(_newEventUp, 1, &_newChar);
         }
+        CGEventTapPostEvent(_proxy, _newEventDown);
+        CGEventTapPostEvent(_proxy, _newEventUp);
         CFRelease(_newEventDown);
         CFRelease(_newEventUp);
     }
     
     void SendEmptyCharacter() {
-        if (IS_DOUBLE_CODE(vCodeTable)) //VNI or Unicode Compound
-            InsertKeyLength(1);
-        
         _newChar = 0x202F; //empty char
         if ([_niceSpaceApp containsObject:FRONT_APP]) {
             _newChar = 0x200C; //Unicode character with empty space
@@ -370,16 +265,6 @@ extern "C" {
     void SendBackspace() {
         CGEventTapPostEvent(_proxy, eventBackSpaceDown);
         CGEventTapPostEvent(_proxy, eventBackSpaceUp);
-        
-        if (IS_DOUBLE_CODE(vCodeTable)) { //VNI or Unicode Compound
-            if (_syncKey.back() > 1) {
-                if (!(vCodeTable == 3 && containUnicodeCompoundApp(FRONT_APP))) {
-                    CGEventTapPostEvent(_proxy, eventBackSpaceDown);
-                    CGEventTapPostEvent(_proxy, eventBackSpaceUp);
-                }
-            }
-            _syncKey.pop_back();
-        }
     }
     
     void SendShiftAndLeftArrow() {
@@ -393,15 +278,6 @@ extern "C" {
         CGEventTapPostEvent(_proxy, eventVkeyDown);
         CGEventTapPostEvent(_proxy, eventVkeyUp);
         
-        if (IS_DOUBLE_CODE(vCodeTable)) { //VNI or Unicode Compound
-            if (_syncKey.back() > 1) {
-                if (!(vCodeTable == 3 && containUnicodeCompoundApp(FRONT_APP))) {
-                    CGEventTapPostEvent(_proxy, eventVkeyDown);
-                    CGEventTapPostEvent(_proxy, eventVkeyUp);
-                }
-            }
-            _syncKey.pop_back();
-        }
         CFRelease(eventVkeyDown);
         CFRelease(eventVkeyUp);
     }
@@ -440,44 +316,10 @@ extern "C" {
                 _tempChar = DYNA_DATA(dataFromMacro, _k);
                 if (_tempChar & PURE_CHARACTER_MASK) {
                     _newCharString[_j++] = _tempChar;
-                    if (IS_DOUBLE_CODE(vCodeTable)) {
-                        InsertKeyLength(1);
-                    }
                 } else if (!(_tempChar & CHAR_CODE_MASK)) {
-                    if (IS_DOUBLE_CODE(vCodeTable)) //VNI
-                        InsertKeyLength(1);
                     _newCharString[_j++] = keyCodeToCharacter(_tempChar);
                 } else {
-                    if (vCodeTable == 0) {  //unicode 2 bytes code
-                        _newCharString[_j++] = _tempChar;
-                    } else if (vCodeTable == 1 || vCodeTable == 2 || vCodeTable == 4) { //others such as VNI Windows, TCVN3: 1 byte code
-                        _newChar = _tempChar;
-                        _newCharHi = HIBYTE(_newChar);
-                        _newChar = LOBYTE(_newChar);
-                        _newCharString[_j++] = _newChar;
-                        
-                        if (_newCharHi > 32) {
-                            if (vCodeTable == 2) //VNI
-                                InsertKeyLength(2);
-                            _newCharString[_j++] = _newCharHi;
-                            _newCharSize++;
-                        } else {
-                            if (vCodeTable == 2) //VNI
-                                InsertKeyLength(1);
-                        }
-                    } else if (vCodeTable == 3) { //Unicode Compound
-                        _newChar = _tempChar;
-                        _newCharHi = (_newChar >> 13);
-                        _newChar &= 0x1FFF;
-                        
-                        InsertKeyLength(_newCharHi > 0 ? 2 : 1);
-                        _newCharString[_j++] = _newChar;
-                        if (_newCharHi > 0) {
-                            _newCharSize++;
-                            _newCharString[_j++] = _unicodeCompoundMark[_newCharHi - 1];
-                        }
-                        
-                    }
+                    _newCharString[_j++] = _tempChar; // Unicode
                 }
             }//end for
         }
@@ -642,23 +484,15 @@ extern "C" {
            _keycode = ConvertEventToKeyboadLayoutCompatKeyCode(event, _keycode);
         }
         
-        //switch language shortcut; convert hotkey
+        //switch language shortcut
         if (type == kCGEventKeyDown) {
-            if (GET_SWITCH_KEY(vSwitchKeyStatus) != _keycode && GET_SWITCH_KEY(convertToolHotKey) != _keycode) {
+            if (GET_SWITCH_KEY(vSwitchKeyStatus) != _keycode) {
                 _lastFlag = 0;
-            } else {
-                if (GET_SWITCH_KEY(vSwitchKeyStatus) == _keycode && checkHotKey(vSwitchKeyStatus, GET_SWITCH_KEY(vSwitchKeyStatus) != 0xFE)){
-                    switchLanguage();
-                    _lastFlag = 0;
-                    _hasJustUsedHotKey = true;
-                    return NULL;
-                }
-                if (GET_SWITCH_KEY(convertToolHotKey) == _keycode && checkHotKey(convertToolHotKey, GET_SWITCH_KEY(convertToolHotKey) != 0xFE)){
-                    dispatch_async(dispatch_get_main_queue(), ^{ [appDelegate onQuickConvert]; });
-                    _lastFlag = 0;
-                    _hasJustUsedHotKey = true;
-                    return NULL;
-                }
+            } else if (checkHotKey(vSwitchKeyStatus, GET_SWITCH_KEY(vSwitchKeyStatus) != 0xFE)) {
+                switchLanguage();
+                _lastFlag = 0;
+                _hasJustUsedHotKey = true;
+                return NULL;
             }
             _hasJustUsedHotKey = _lastFlag != 0;
         } else if (type == kCGEventFlagsChanged) {
@@ -670,12 +504,6 @@ extern "C" {
                     _swallowGlobeKey = HAS_FN(vSwitchKeyStatus);
                     _lastFlag = 0;
                     switchLanguage();
-                    _hasJustUsedHotKey = true;
-                    return NULL;
-                }
-                if (checkHotKey(convertToolHotKey, GET_SWITCH_KEY(convertToolHotKey) != 0xFE)) {
-                    _lastFlag = 0;
-                    dispatch_async(dispatch_get_main_queue(), ^{ [appDelegate onQuickConvert]; });
                     _hasJustUsedHotKey = true;
                     return NULL;
                 }
@@ -743,23 +571,6 @@ extern "C" {
                             _flag & kCGEventFlagMaskShift ? 1 : (_flag & kCGEventFlagMaskAlphaShift ? 2 : 0),
                             OTHER_CONTROL_KEY);
             if (pData->code == vDoNothing) { //do nothing
-                if (IS_DOUBLE_CODE(vCodeTable)) { //VNI
-                    if (pData->extCode == 1) { //break key
-                        _syncKey.clear();
-                    } else if (pData->extCode == 2) { //delete key
-                        if (_syncKey.size() > 0) {
-                            if (_syncKey.back() > 1 && (vCodeTable == 2 || !containUnicodeCompoundApp(FRONT_APP))) {
-                                //send one more backspace
-                                CGEventTapPostEvent(_proxy, eventBackSpaceDown);
-                                CGEventTapPostEvent(_proxy, eventBackSpaceUp);
-                            }
-                            _syncKey.pop_back();
-                        }
-                       
-                    } else if (pData->extCode == 3) { //normal key
-                        InsertKeyLength(1);
-                    }
-                }
                 return event;
             } else if (pData->code == vWillProcess || pData->code == vRestore || pData->code == vRestoreAndStartNewSession) { //handle result signal
                 
@@ -768,7 +579,7 @@ extern "C" {
 
                 //fix autocomplete
                 if (shouldUseRecommendWorkaround(FRONT_APP, spotlightVisible) && pData->extCode != 4) {
-                    if (vFixChromiumBrowser && [_unicodeCompoundApp containsObject:FRONT_APP]) {
+                    if (vFixChromiumBrowser && [_chromiumApps containsObject:FRONT_APP]) {
                         if (pData->backspaceCount > 0) {
                             SendShiftAndLeftArrow();
                             if (pData->backspaceCount == 1)
