@@ -1,23 +1,22 @@
-## Cách build OpenKey Next cho macOS:
-Vì một số lý do mà OpenKey không thể đưa lêp Mac App Store được, nếu các bạn không yên tâm về file build chính thức từ tác giả, các bạn có thể tải mã nguồn về tự build lấy OpenKey cho mình. 
+## Cách build OpenKey Next cho macOS
 
-Yêu cầu:
-- macOS Ventura (13) trở lên.
-- Xcode 15 trở lên.
+Yêu cầu: macOS Ventura (13) trở lên, Xcode 15 trở lên.
 
-Tải mã nguồn từ dự án OpenKey trên GitHub về, mở dự án OpenKey bằng cách vào:
-<img width="808" alt="Screen Shot 2022-06-01 at 13 34 39" src="https://user-images.githubusercontent.com/7700801/171342552-46c391a7-9160-4677-bb8a-9d8cececcfe6.png">
+**Bằng Xcode:** mở `Sources/OpenKey/macOS/OpenKey.xcodeproj`, chọn team của bạn trong *Signing & Capabilities*, rồi vào *Product → Archive → Distribute App → Custom → Copy App* để lấy `OpenKey Next.app`.
 
-Dự án OpenKey sẽ hiện ra:
-<img width="1522" alt="Screen Shot 2022-06-01 at 13 37 36" src="https://user-images.githubusercontent.com/7700801/171343050-aa2f9629-4670-4c1e-a3c0-0c25acefa42d.png">
+**Bằng dòng lệnh:**
+```sh
+xcodebuild -project Sources/OpenKey/macOS/OpenKey.xcodeproj -scheme OpenKey -configuration Release \
+  -derivedDataPath build DEVELOPMENT_TEAM=<team ID của bạn> build
+open build/Build/Products/Release
+```
 
-Giờ bạn vào menu Product -> Archive để Xcode tiến hành build OpenKey ở dạng Production (có thể dùng được), sau khi build xong hộp thoại sẽ xuất hiện, bấm vào Distribute App
-<img width="1112" alt="Screen Shot 2022-06-01 at 13 45 50" src="https://user-images.githubusercontent.com/7700801/171344111-540b66cb-556f-48cf-ad3b-0f44ab208d1a.png">
+Chép `OpenKey Next.app` vào `/Applications` rồi cấp quyền ở *System Settings → Privacy & Security → Accessibility*. Mỗi lần build lại, nên ký bằng cùng một certificate để macOS giữ quyền Accessibility.
 
-Nó sẽ ra:
-<img width="1112" alt="Screen Shot 2022-06-01 at 13 48 53" src="https://user-images.githubusercontent.com/7700801/171344529-12eed723-4e66-4818-8502-fa693b269dba.png">
+Kiểm tra nhanh phần mã hoá phím tắt:
+```sh
+cd Sources/OpenKey/macOS
+swiftc ModernKey/SwitchKey.swift SwitchKeyCheck/main.swift -o /tmp/skc && /tmp/skc
+```
 
-Bấm Next để chọn nơi lưu trữ file Build. Vậy là xong, bạn đã có ứng dụng OpenKey.app của riêng bạn.
-
-
-Chúc các bạn Build OpenKey cho macOS thành công!
+Bản phát hành chính thức được build, ký Developer ID và notarize tự động bởi `.github/workflows/macos-release.yml` khi đẩy tag `vX.Y.Z`.
