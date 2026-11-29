@@ -6,6 +6,21 @@
 
 Gõ bằng kỹ thuật `Backspace` nên không có gạch chân như bộ gõ mặc định của macOS. Khi dùng Tinykey, hãy tắt các bộ gõ tiếng Việt khác để tránh xung đột.
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/input-dark.png">
+    <img src="docs/images/input-light.png" width="360" alt="Tab Bộ gõ: chế độ gõ, kiểu gõ, phím chuyển và các tuỳ chọn chính tả">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/macros-dark.png">
+    <img src="docs/images/macros-light.png" width="360" alt="Tab Gõ tắt: bảng gõ tắt và các tuỳ chọn gõ nhanh">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/menu-dark.png">
+    <img src="docs/images/menu-light.png" width="150" alt="Menu trên thanh menu: chọn kiểu gõ, mở bảng điều khiển, gõ tắt">
+  </picture>
+</p>
+
 ## Cài đặt
 **Homebrew:**
 ```
