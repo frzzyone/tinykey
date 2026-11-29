@@ -81,6 +81,7 @@ extern "C" {
     int _i, _j, _k;
     Uint32 _tempChar;
     bool _hasJustUsedHotKey = false;
+    bool _swallowGlobeKey = false; // 🌐 just switched the language: hide its keycode-179 event from macOS
 
     int _languageTemp = 0; //use for smart switch key
     vector<Byte> savedSmartSwitchKeyData; ////use for smart switch key
@@ -626,8 +627,16 @@ extern "C" {
         // Keyboards with a 🌐 key send it as its own keyDown/keyUp (keycode 179) after fn's
         // flagsChanged. It isn't text: feeding it to the engine put a junk key at the start of
         // the next word, so the first word after a 🌐 language switch stayed unconverted.
-        if (_keycode == KEY_GLOBE && (type == kCGEventKeyDown || type == kCGEventKeyUp))
-            return event;
+        // When 🌐 was our switch key, also hide it from macOS so its own 🌐 action doesn't run.
+        if (_keycode == KEY_GLOBE && (type == kCGEventKeyDown || type == kCGEventKeyUp)) {
+            if (!_swallowGlobeKey)
+                return event;
+            if (type == kCGEventKeyUp)
+                _swallowGlobeKey = false;
+            return NULL;
+        }
+        if (type == kCGEventKeyDown)
+            _swallowGlobeKey = false;
         
         if (type == kCGEventKeyDown && vPerformLayoutCompat) {
             // If conversion fail, use current keycode
@@ -659,6 +668,7 @@ extern "C" {
             } else if (_lastFlag > _flag)  {
                 //check switch
                 if (checkHotKey(vSwitchKeyStatus, GET_SWITCH_KEY(vSwitchKeyStatus) != 0xFE)) {
+                    _swallowGlobeKey = HAS_FN(vSwitchKeyStatus);
                     _lastFlag = 0;
                     switchLanguage();
                     _hasJustUsedHotKey = true;

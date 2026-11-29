@@ -4,7 +4,7 @@
 - Đổi tên thành OpenKey Next (bundle ID mới), tự nhập cấu hình và gõ tắt từ OpenKey gốc.
 - Hỗ trợ macOS 13 Ventura đến macOS 26 Tahoe; bản phát hành ký Developer ID và notarize, cài bằng `brew install --cask frzzyone/tap/openkey-next`.
 - Bảng điều khiển mới (SwiftUI).
-- Dùng được phím 🌐 (Globe/fn) làm phím chuyển Anh/Việt.
+- Dùng được phím 🌐 (Globe/fn) làm phím chuyển Anh/Việt; không cần tắt tác vụ 🌐 của macOS, và từ đầu tiên sau khi chuyển được gõ đúng.
 - Bộ gõ tự bật lại khi macOS tạm vô hiệu hóa (trước đây phải khởi động lại).
 - Khởi động cùng macOS dùng API mới (SMAppService).
 - Sửa lỗi rò rỉ bộ nhớ khi bật "Tắt tiếng Việt khi bộ gõ hệ thống khác tiếng Anh", lỗi khôi phục cấu hình mặc định, và nhiều lỗi khác.

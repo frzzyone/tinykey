@@ -234,7 +234,7 @@ struct SwitchKeyEditor: View {
         Modifier(symbol: "⌥", bit: SwitchKey.option, help: "Option"),
         Modifier(symbol: "⌘", bit: SwitchKey.command, help: "Command"),
         Modifier(symbol: "⇧", bit: SwitchKey.shift, help: "Shift"),
-        Modifier(symbol: "🌐", bit: SwitchKey.fn, help: "Globe / fn. Đặt System Settings → Keyboard → \"Press 🌐 key to\" thành \"Do Nothing\""),
+        Modifier(symbol: "🌐", bit: SwitchKey.fn, help: "Globe / fn. Khi dùng 🌐 để chuyển, OpenKey Next chặn tác vụ 🌐 của macOS (emoji, đổi bộ gõ…)"),
     ]
 
     var body: some View {
