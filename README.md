@@ -22,16 +22,16 @@ Tinykey cần quyền Accessibility: *System Settings → Privacy & Security →
 ## Tính năng
 - **Kiểu gõ:** Telex, VNI, Simple Telex 1, Simple Telex 2. Bảng mã Unicode.
 - **Phím chuyển Anh/Việt tùy chọn**, kể cả chỉ bấm phím 🌐 (Globe) — Tinykey chặn tác vụ 🌐 của macOS khi dùng nó để chuyển.
-- **Kiểm tra chính tả**, tự khôi phục phím với từ sai, cho phép "z w j f" làm phụ âm, tạm tắt chính tả bằng phím ⌃.
+- **Kiểm tra chính tả**, tự khôi phục phím với từ sai, tạm tắt chính tả bằng phím ⌃.
 - **Đặt dấu kiểu mới** (oà, uý thay vì òa, úy).
-- **Gõ tắt** không giới hạn độ dài, gõ tắt cả khi đang ở chế độ tiếng Anh, tự viết hoa theo phím tắt.
+- **Gõ tắt** không giới hạn độ dài, tự viết hoa theo cách gõ (ko → không, Ko → Không, KO → KHÔNG).
 - **Gõ nhanh:** cc=ch, gg=gi, kk=kh, nn=ng, qq=qu, pp=ph, tt=th; phụ âm đầu f→ph, j→gi, w→qu; phụ âm cuối g→ng, h→nh, k→ch.
 - **Chuyển chế độ thông minh:** nhớ chế độ Anh/Việt cho từng ứng dụng.
 - **Viết hoa chữ cái đầu câu**, tạm tắt bộ gõ bằng phím ⌘, tự tắt tiếng Việt khi bộ gõ hệ thống không phải tiếng Anh.
-- **Tương thích:** sửa lỗi gợi ý trên trình duyệt, Excel, Spotlight; sửa lỗi trên Chromium; Telex trên layout khác (Dvorak, Colemak…); chế độ gửi từng phím.
-- Khởi động cùng macOS, kiểm tra bản mới.
+- **Tự động tương thích:** sửa lỗi gợi ý trên thanh địa chỉ trình duyệt, Excel, Spotlight; gõ đúng trên layout Dvorak, Colemak…
+- Khởi động cùng macOS, tự kiểm tra bản mới.
 
-So với OpenKey, Tinykey bỏ: bảng mã cũ (TCVN3, VNI Windows, Unicode tổ hợp, CP1258) và công cụ chuyển mã, biểu tượng trên Dock, biểu tượng màu, tiếng beep, bản Windows/Linux. Xem [CHANGELOG](CHANGELOG.md).
+So với OpenKey, Tinykey bỏ: bảng mã cũ (TCVN3, VNI Windows, Unicode tổ hợp, CP1258) và công cụ chuyển mã, biểu tượng trên Dock, biểu tượng màu, tiếng beep, bản Windows/Linux, cùng các tuỳ chọn ít dùng (z w j f làm phụ âm, gõ tắt ở chế độ tiếng Anh, sửa lỗi Chromium). Nếu một ứng dụng gõ bị lỗi, thử `defaults write io.github.frzzyone.tinykey SendKeyStepByStep 1` rồi mở lại Tinykey. Xem [CHANGELOG](CHANGELOG.md).
 
 ## Tự build
 Xem [macOS_Build.md](macOS_Build.md).

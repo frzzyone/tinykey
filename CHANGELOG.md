@@ -10,6 +10,7 @@ Bản đầu tiên của Tinykey, tiếp nối OpenKey 2.0.5 của Mai Vũ Tuyê
 - Khởi động cùng macOS dùng API mới (SMAppService); kiểm tra bản mới qua GitHub Releases.
 - Sửa lỗi rò rỉ bộ nhớ khi bật "Tắt tiếng Việt khi bộ gõ hệ thống khác tiếng Anh", lỗi khôi phục cấu hình mặc định, và nhiều lỗi khác.
 - Bỏ: bảng mã cũ (TCVN3, VNI Windows, Unicode tổ hợp, CP1258) — chỉ còn Unicode; công cụ chuyển mã; biểu tượng trên Dock; biểu tượng màu; tiếng beep; bản Windows/Linux.
+- Gọn tuỳ chọn: sửa lỗi gợi ý, Telex trên layout khác, gõ tắt và tự viết hoa gõ tắt luôn bật; bỏ "z w j f làm phụ âm", "gõ tắt ở chế độ tiếng Anh", "sửa lỗi Chromium"; "gửi từng phím" chỉ chỉnh bằng `defaults write`.
 
 # OpenKey Change Log (bản gốc)
 
