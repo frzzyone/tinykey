@@ -67,6 +67,7 @@ static const struct { const char* key; int* var; } kSettingVars[] = {
 
 
 @implementation AppDelegate {
+    BOOL _firstLaunch;
     
     NSStatusItem *statusItem;
     NSMenu *theMenu;
@@ -87,6 +88,7 @@ static const struct { const char* key; int* var; } kSettingVars[] = {
     NSDictionary* legacy = [defaults persistentDomainForName:LEGACY_OPENKEY_BUNDLE];
     for (NSString* key in legacy)
         [defaults setObject:legacy[key] forKey:key];
+    [defaults removeObjectForKey:@"SendKeyStepByStep"]; // no longer in the panel, so don't carry a hidden "on"
     if (legacy.count && [defaults integerForKey:@"RunOnStartup"])
         [self setRunOnStartup:YES];
 }
@@ -108,32 +110,38 @@ static const struct { const char* key; int* var; } kSettingVars[] = {
     }
 }
 
--(void)askPermission {
+// Ask once, then start by itself as soon as access is granted (no relaunch needed).
+-(void)waitForPermission {
     NSAlert *alert = [[NSAlert alloc] init];
-    [alert setMessageText: [NSString stringWithFormat:@"Tinykey cần bạn cấp quyền Accessibility để có thể hoạt động!"]];
-    [alert setInformativeText:@"Vui lòng chạy lại ứng dụng sau khi cấp quyền."];
-
-    [alert addButtonWithTitle:@"Không"];
-    [alert addButtonWithTitle:@"Cấp quyền"];
-
-    [alert.window makeKeyAndOrderFront:nil];
+    alert.messageText = @"Tinykey cần quyền Accessibility để gõ tiếng Việt";
+    alert.informativeText = @"Bấm “Mở cài đặt” rồi bật Tinykey trong danh sách. Tinykey sẽ tự chạy khi được cấp quyền.";
+    [alert addButtonWithTitle:@"Mở cài đặt"];
+    [alert addButtonWithTitle:@"Thoát"];
     [alert.window setLevel:NSStatusWindowLevel];
-
-    NSModalResponse res = [alert runModal];
-
-    if (res == 1001) {
-        MJAccessibilityOpenPanel();
+    if ([alert runModal] != NSAlertFirstButtonReturn) {
+        [NSApp terminate:nil];
+        return;
     }
+    MJAccessibilityOpenPanel();
+    [NSTimer scheduledTimerWithTimeInterval:1 repeats:YES block:^(NSTimer* timer) {
+        if (MJAccessibilityIsEnabled()) {
+            [timer invalidate];
+            [self start];
+        }
+    }];
+}
 
-    [NSApp terminate:0];
+// Run from Downloads, macOS launches a read-only copy at a random path (App Translocation).
+-(BOOL)isTranslocated {
+    return [NSBundle.mainBundle.bundlePath containsString:@"/AppTranslocation/"];
 }
 
 - (void)applicationWillFinishLaunching:(NSNotification *)notification {
-    // Not shown (menu-bar app), but provides ⌘Q, ⌘W and the Edit shortcuts in text fields.
+    // Not shown (menu-bar app), but provides ⌘W and the Edit shortcuts in text fields.
+    // No ⌘Q: quitting the input method by accident from its settings window is worse than useful.
     NSMenu* mainMenu = [[NSMenu alloc] init];
     NSMenu* appMenu = [[NSMenu alloc] init];
     [appMenu addItemWithTitle:@"Đóng cửa sổ" action:@selector(performClose:) keyEquivalent:@"w"];
-    [appMenu addItemWithTitle:@"Thoát Tinykey" action:@selector(terminate:) keyEquivalent:@"q"];
     [mainMenu addItemWithTitle:@"" action:nil keyEquivalent:@""].submenu = appMenu;
     NSMenu* editMenu = [[NSMenu alloc] initWithTitle:@"Edit"];
     [editMenu addItemWithTitle:@"Undo" action:NSSelectorFromString(@"undo:") keyEquivalent:@"z"];
@@ -148,6 +156,7 @@ static const struct { const char* key; int* var; } kSettingVars[] = {
 
 - (void)applicationDidFinishLaunching:(NSNotification *)aNotification {
     appDelegate = self;
+    _firstLaunch = ![[NSUserDefaults standardUserDefaults] boolForKey:@"NonFirstTime"]; // before importing OpenKey's
     [self importLegacySettings];
     
     [self registerSupportedNotification];
@@ -182,17 +191,28 @@ static const struct { const char* key; int* var; } kSettingVars[] = {
     
     [self offerToQuitLegacyOpenKey];
 
-    // check if user granted Accessabilty permission
+    if ([self isTranslocated]) {
+        NSAlert *alert = [[NSAlert alloc] init];
+        alert.messageText = @"Hãy chép Tinykey vào thư mục Applications";
+        alert.informativeText = @"Tinykey đang chạy từ một bản tạm của macOS (ví dụ khi mở ngay trong Downloads), nên không thể tự khởi động cùng macOS. Kéo Tinykey.app vào Applications rồi mở lại.";
+        [alert.window setLevel:NSStatusWindowLevel];
+        [alert runModal];
+    }
+
     if (!MJAccessibilityIsEnabled()) {
-        [self askPermission];
+        [self waitForPermission];
         return;
     }
-    
+    [self start];
+}
+
+-(void)start {
     [self createStatusBarMenu];
     
     //init
     dispatch_async(dispatch_get_main_queue(), ^{
-        if (![OpenKeyManager initEventTap])
+        // first launch: the panel is how people find the settings (a click on the icon toggles the language)
+        if (![OpenKeyManager initEventTap] || self->_firstLaunch)
             [self onControlPanelSelected];
     });
     
@@ -332,6 +352,8 @@ static const struct { const char* key; int* var; } kSettingVars[] = {
 -(void)setRunOnStartup:(BOOL)val {
     NSError *error = nil;
     SMAppService *service = [SMAppService mainAppService];
+    if (val && [self isTranslocated])
+        val = NO; // the temporary path won't exist at next login
     BOOL enabled = service.status == SMAppServiceStatusEnabled;
     if (val != enabled && !(val ? [service registerAndReturnError:&error] : [service unregisterAndReturnError:&error]))
         NSLog(@"Tinykey: login item %@ failed: %@", val ? @"register" : @"unregister", error);
@@ -347,6 +369,7 @@ static const struct { const char* key; int* var; } kSettingVars[] = {
     NSImage* icon = [NSImage imageNamed:intInputMethod == 1 ? @"Status" : @"StatusEng"];
     icon.template = YES; // monochrome, adapts to light/dark menu bars
     statusItem.button.image = icon;
+    statusItem.button.accessibilityLabel = intInputMethod == 1 ? @"Tinykey: Tiếng Việt" : @"Tinykey: English";
     vLanguage = (int)intInputMethod;
     
     NSInteger intInputType = [[NSUserDefaults standardUserDefaults] integerForKey:@"InputType"];

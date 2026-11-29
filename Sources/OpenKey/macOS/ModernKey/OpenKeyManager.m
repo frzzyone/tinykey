@@ -137,6 +137,8 @@ static CFRunLoopSourceRef runLoopSource;
                 return;
             }
             BOOL newer = [latest compare:current options:NSNumericSearch] == NSOrderedDescending;
+            if (callback == nil && [latest isEqualToString:[[NSUserDefaults standardUserDefaults] stringForKey:@"SkippedVersion"]])
+                return; // the user chose to skip this version; "Kiểm tra ngay" still shows it
             if (newer || callback != nil)
                 [self showUpdateMessage:parent needUpdating:newer newVersion:latest];
         });
@@ -155,11 +157,15 @@ static CFRunLoopSourceRef runLoopSource;
         [alert addButtonWithTitle:@"Không"];
     }
     if (parent == nil) {
+        if (needUpdating)
+            [alert addButtonWithTitle:@"Bỏ qua bản này"];
         [alert.window makeKeyAndOrderFront:nil];
         [alert.window setLevel:NSStatusWindowLevel];
         NSModalResponse res = [alert runModal];
-        if (res == 1000 && needUpdating) {
+        if (res == NSAlertFirstButtonReturn && needUpdating) {
             [self launchUpdateHelper];
+        } else if (res == NSAlertThirdButtonReturn) {
+            [[NSUserDefaults standardUserDefaults] setObject:versionString forKey:@"SkippedVersion"];
         }
     } else {
         [alert beginSheetModalForWindow:parent completionHandler:^(NSModalResponse returnCode) {

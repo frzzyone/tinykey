@@ -16,7 +16,6 @@
 -(void)onImputMethodChanged:(BOOL)willNotify;
 -(void)onInputMethodSelected;
 
--(void)askPermission;
 
 -(void)onInputTypeSelectedIndex:(int)index;
 

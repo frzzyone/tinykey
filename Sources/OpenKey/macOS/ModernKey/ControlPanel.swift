@@ -145,6 +145,8 @@ struct MacroTab: View {
                     }
                     .contentShape(Rectangle())
                     .onTapGesture { name = macro[0]; content = macro[1]; nameFocused = true }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAction(named: "Sửa") { name = macro[0]; content = macro[1]; nameFocused = true }
                 }
                 if macros.isEmpty {
                     Text("Chưa có gõ tắt nào. Ví dụ: ko → không, Ko → Không, KO → KHÔNG.")
@@ -287,6 +289,7 @@ struct AboutTab: View {
 
 private struct Modifier: Identifiable {
     let symbol: String, bit: UInt32, help: String
+    var name: String { help.components(separatedBy: ".").first ?? help }
     var id: UInt32 { bit }
 }
 
@@ -307,6 +310,7 @@ struct SwitchKeyEditor: View {
         HStack(spacing: 4) {
             ForEach(Self.modifiers) { m in
                 Toggle(m.symbol, isOn: p.switchKeyBit(m.bit)).toggleStyle(.button).help(m.help)
+                    .accessibilityLabel(m.name)
             }
             Button(monitor != nil ? "Nhấn phím…" : (p.switchKey.keyLabel.isEmpty ? "—" : p.switchKey.keyLabel)) {
                 monitor == nil ? record() : stop()
