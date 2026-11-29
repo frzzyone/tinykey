@@ -21,6 +21,7 @@ Tinykey cần quyền Accessibility: *System Settings → Privacy & Security →
 
 ## Tính năng
 - **Kiểu gõ:** Telex, VNI, Simple Telex 1, Simple Telex 2. Bảng mã Unicode.
+- **Bấm biểu tượng trên thanh menu** để chuyển Anh/Việt, chuột phải (hoặc ⌃-bấm) để mở menu.
 - **Phím chuyển Anh/Việt tùy chọn**, kể cả chỉ bấm phím 🌐 (Globe) — Tinykey chặn tác vụ 🌐 của macOS khi dùng nó để chuyển.
 - **Kiểm tra chính tả**, tự khôi phục phím với từ sai, tạm tắt chính tả bằng phím ⌃.
 - **Đặt dấu kiểu mới** (oà, uý thay vì òa, úy).

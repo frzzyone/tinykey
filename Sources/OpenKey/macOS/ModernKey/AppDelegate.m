@@ -22,6 +22,7 @@ extern void OnInputMethodChanged(void);
 extern void RequestNewSession(void);
 extern void OnActiveAppChanged(void);
 extern void OnSpellCheckingChanged(void);
+extern void switchLanguage(void);
 
 //see document in Engine.h
 int vLanguage = 1;
@@ -71,7 +72,6 @@ static const struct { const char* key; int* var; } kSettingVars[] = {
     NSStatusItem *statusItem;
     NSMenu *theMenu;
     
-    NSMenuItem* menuInputMethod;
     
     NSMenuItem* mnuTelex;
     NSMenuItem* mnuVNI;
@@ -209,10 +209,6 @@ static const struct { const char* key; int* var; } kSettingVars[] = {
     theMenu = [[NSMenu alloc] initWithTitle:@""];
     [theMenu setAutoenablesItems:NO];
     
-    menuInputMethod = [theMenu addItemWithTitle:@"Bật Tiếng Việt"
-                                                     action:@selector(onInputMethodSelected)
-                                              keyEquivalent:@""];
-    [theMenu addItem:[NSMenuItem separatorItem]];
     NSMenuItem* menuInputType = [theMenu addItemWithTitle:@"Kiểu gõ" action:nil keyEquivalent:@""];
     
     [theMenu addItem:[NSMenuItem separatorItem]];
@@ -227,10 +223,25 @@ static const struct { const char* key; int* var; } kSettingVars[] = {
     
     [self setInputTypeMenu:menuInputType];
     
-    //set menu
-    [statusItem setMenu:theMenu];
+    // Click toggles Tiếng Việt / English; right-click (or ⌃-click) opens the menu.
+    statusItem.button.target = self;
+    statusItem.button.action = @selector(onStatusItemClicked:);
+    [statusItem.button sendActionOn:NSEventMaskLeftMouseUp | NSEventMaskRightMouseUp];
+    statusItem.button.toolTip = @"Bấm: chuyển Tiếng Việt / English\nChuột phải: menu";
     
     [self fillData];
+}
+
+-(void)onStatusItemClicked:(id)sender {
+    NSEvent* event = NSApp.currentEvent;
+    if (event.type == NSEventTypeRightMouseUp || (event.modifierFlags & NSEventModifierFlagControl)) {
+        // attach the menu only for this click, so a plain click stays a toggle
+        statusItem.menu = theMenu;
+        [statusItem.button performClick:nil];
+        statusItem.menu = nil;
+    } else {
+        switchLanguage(); // same path as the switch hotkey
+    }
 }
 
 -(void)loadDefaultConfig {
@@ -310,7 +321,6 @@ static const struct { const char* key; int* var; } kSettingVars[] = {
 - (void) fillData {
     //fill data
     NSInteger intInputMethod = [[NSUserDefaults standardUserDefaults] integerForKey:@"InputMethod"];
-    [menuInputMethod setState:intInputMethod == 1 ? NSControlStateValueOn : NSControlStateValueOff];
     NSImage* icon = [NSImage imageNamed:intInputMethod == 1 ? @"Status" : @"StatusEng"];
     icon.template = YES; // monochrome, adapts to light/dark menu bars
     statusItem.button.image = icon;
