@@ -164,7 +164,7 @@ struct MacroTab: View {
             Section("Gõ nhanh") {
                 Toggle("cc=ch, gg=gi, kk=kh, nn=ng, qq=qu, pp=ph, tt=th", isOn: p.toggle("QuickTelex"))
                 Toggle("Phụ âm đầu: f→ph, j→gi, w→qu", isOn: p.toggle("vQuickStartConsonant"))
-                    .help("Ví dụ: fải→phải, jảng→giảng, wên→quên")
+                    .help("Ví dụ: fải→phải, jảng→giảng. Với Telex, w vẫn là ư; w→qu dùng được khi gõ VNI.")
                 Toggle("Phụ âm cuối: g→ng, h→nh, k→ch", isOn: p.toggle("vQuickEndConsonant"))
                     .help("Ví dụ: trươg→trương, nhah→nhanh, bák→bách")
             }
@@ -414,6 +414,4 @@ private extension Bundle {
         NSApp.activate(ignoringOtherApps: true)
         window?.makeKeyAndOrderFront(nil)
     }
-
-    @objc static func close() { window?.close() }
 }

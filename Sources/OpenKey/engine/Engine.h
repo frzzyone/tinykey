@@ -17,15 +17,6 @@
 #include "Macro.h"
 #include "SmartSwitchKey.h"
 
-#define IS_DEBUG 1
-
-#ifndef LOBYTE
-#define LOBYTE(data) (data & 0xFF)
-#endif // !LOBYTE
-#ifndef HIBYTE
-#define HIBYTE(data) ((data>>8) & 0xFF)
-#endif // !HIBYTE
-
 #define GET_SWITCH_KEY(data) (data & 0xFF)
 #define HAS_CONTROL(data) ((data & 0x100) ? 1 : 0)
 #define HAS_OPTION(data) ((data & 0x200) ? 1 : 0)
@@ -33,10 +24,6 @@
 #define HAS_SHIFT(data) ((data & 0x800) ? 1 : 0)
 #define HAS_FN(data) ((data & 0x1000) ? 1 : 0) // macOS Globe/fn key
 #define GET_BOOL(data) (data ? 1 : 0)
-#define SET_SWITCH_KEY(data, key) data = (data & 0xFF) | key
-#define SET_CONTROL_KEY(data, val) data|=val<<8;
-#define SET_OPTION_KEY(data, val) data|=val<<9;
-#define SET_COMMAND_KEY(data, val) data|=val<<10;
 
 //define these variable in your application
 //API

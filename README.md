@@ -2,7 +2,7 @@
 ### [Tải bản mới nhất](https://github.com/frzzyone/tinykey/releases/latest)
 [![GitHub release](https://img.shields.io/github/v/release/frzzyone/tinykey.svg)](https://github.com/frzzyone/tinykey/releases/latest)
 
-**Tinykey** là bộ gõ tiếng Việt nhỏ gọn, nguồn mở cho macOS 13 Ventura đến macOS 26 Tahoe. Tinykey tiếp nối [OpenKey](https://github.com/tuyenvm/OpenKey) của Mai Vũ Tuyên (không còn được cập nhật): giữ bộ máy gõ quen thuộc, bỏ các phần đã lỗi thời và sửa các lỗi trên macOS mới.
+**Tinykey** là bộ gõ tiếng Việt nhỏ gọn, nguồn mở cho macOS 13 Ventura đến macOS 26 Tahoe. Tinykey tiếp nối [OpenKey](https://github.com/tuyenvm/OpenKey) của Mai Vũ Tuyên (chưa có bản phát hành mới từ 2022): giữ bộ máy gõ quen thuộc, bỏ các phần đã lỗi thời và sửa các lỗi trên macOS mới.
 
 Gõ bằng kỹ thuật `Backspace` nên không có gạch chân như bộ gõ mặc định của macOS. Khi dùng Tinykey, hãy tắt các bộ gõ tiếng Việt khác để tránh xung đột.
 
@@ -25,7 +25,7 @@ Tinykey cần quyền Accessibility: *System Settings → Privacy & Security →
 - **Phím chuyển Anh/Việt tùy chọn**, kể cả chỉ bấm phím 🌐 (Globe) — Tinykey chặn tác vụ 🌐 của macOS khi dùng nó để chuyển.
 - **Kiểm tra chính tả**, tự khôi phục phím với từ sai, tạm tắt chính tả bằng phím ⌃.
 - **Đặt dấu kiểu mới** (oà, uý thay vì òa, úy).
-- **Gõ tắt** không giới hạn độ dài, tự viết hoa theo cách gõ (ko → không, Ko → Không, KO → KHÔNG).
+- **Gõ tắt** với nội dung dài (tên gõ tắt đến khoảng 80 chữ), tự viết hoa theo cách gõ (ko → không, Ko → Không, KO → KHÔNG).
 - **Gõ nhanh:** cc=ch, gg=gi, kk=kh, nn=ng, qq=qu, pp=ph, tt=th; phụ âm đầu f→ph, j→gi, w→qu; phụ âm cuối g→ng, h→nh, k→ch.
 - **Chuyển chế độ thông minh:** nhớ chế độ Anh/Việt cho từng ứng dụng.
 - **Viết hoa chữ cái đầu câu**, tạm tắt bộ gõ bằng phím ⌘, tự tắt tiếng Việt khi bộ gõ hệ thống không phải tiếng Anh.

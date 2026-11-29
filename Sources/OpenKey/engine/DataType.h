@@ -139,9 +139,6 @@ struct vKeyHookState {
             keyCode == KEY_W || keyCode == KEY_E || keyCode == KEY_R || keyCode == KEY_O || keyCode == KEY_A || keyCode == KEY_S || \
             keyCode == KEY_D || keyCode == KEY_F || keyCode == KEY_J ||   keyCode == KEY_Z || keyCode == KEY_X || keyCode == KEY_W : false))))
 
-//is VNI or Unicode compound...
-#define IS_DOUBLE_CODE(code) (code == 2 || code == 3)
-#define IS_VNI_CODE(code) (code == 2)
 #define IS_QUICK_TELEX_KEY(code) (_index > 0 && (code == KEY_C || code == KEY_G || code == KEY_K || code == KEY_N || code == KEY_Q || code == KEY_P || code == KEY_T) && \
                                     (Uint16)TypingWord[_index-1] == code)
 

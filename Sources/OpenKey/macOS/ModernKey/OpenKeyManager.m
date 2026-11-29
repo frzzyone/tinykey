@@ -97,7 +97,7 @@ static CFRunLoopSourceRef runLoopSource;
     return [NSString stringWithUTF8String:__DATE__];
 }
 
-#pragma mark -Convert feature
+#pragma mark -Alerts
 +(void)showMessage:(NSWindow*)window message:(NSString*)msg subMsg:(NSString*)subMsg {
     NSAlert *alert = [[NSAlert alloc] init];
     [alert setMessageText:msg];

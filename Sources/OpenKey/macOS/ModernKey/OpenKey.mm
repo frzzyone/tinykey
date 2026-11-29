@@ -267,17 +267,6 @@ extern "C" {
         CFRelease(_newEventUp);
     }
     
-    void SendVirtualKey(const Byte& vKey) {
-        CGEventRef eventVkeyDown = CGEventCreateKeyboardEvent (myEventSource, vKey, true);
-        CGEventRef eventVkeyUp = CGEventCreateKeyboardEvent (myEventSource, vKey, false);
-        
-        CGEventTapPostEvent(_proxy, eventVkeyDown);
-        CGEventTapPostEvent(_proxy, eventVkeyUp);
-        
-        CFRelease(eventVkeyDown);
-        CFRelease(eventVkeyUp);
-    }
-
     void SendBackspace() {
         CGEventTapPostEvent(_proxy, eventBackSpaceDown);
         CGEventTapPostEvent(_proxy, eventBackSpaceUp);
@@ -298,20 +287,6 @@ extern "C" {
         CFRelease(eventVkeyUp);
     }
     
-    void SendCutKey() {
-        CGEventRef eventVkeyDown = CGEventCreateKeyboardEvent (myEventSource, KEY_X, true);
-        CGEventRef eventVkeyUp = CGEventCreateKeyboardEvent (myEventSource, KEY_X, false);
-        _privateFlag = CGEventGetFlags(eventVkeyDown);
-        _privateFlag |= NX_COMMANDMASK;
-        CGEventSetFlags(eventVkeyDown, _privateFlag);
-        CGEventSetFlags(eventVkeyUp, _privateFlag);
-        
-        CGEventTapPostEvent(_proxy, eventVkeyDown);
-        CGEventTapPostEvent(_proxy, eventVkeyUp);
-        
-        CFRelease(eventVkeyDown);
-        CFRelease(eventVkeyUp);
-    }
     
     void SendNewCharString(const bool& dataFromMacro=false, const Uint16& offset=0) {
         _j = 0;

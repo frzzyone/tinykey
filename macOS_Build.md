@@ -10,13 +10,16 @@ xcodebuild -project Sources/OpenKey/macOS/OpenKey.xcodeproj -scheme OpenKey -con
   -derivedDataPath build DEVELOPMENT_TEAM=<team ID của bạn> build
 open build/Build/Products/Release
 ```
+Không có certificate của Apple? Thay `DEVELOPMENT_TEAM=…` bằng `CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO DEVELOPMENT_TEAM=` để build bản ký ad-hoc (macOS sẽ hỏi lại quyền Accessibility sau mỗi lần build).
 
 Chép `Tinykey.app` vào `/Applications` rồi cấp quyền ở *System Settings → Privacy & Security → Accessibility*. Mỗi lần build lại, nên ký bằng cùng một certificate để macOS giữ quyền Accessibility.
 
-Kiểm tra nhanh phần mã hoá phím tắt:
+Kiểm tra nhanh (phím chuyển, bảng gõ tắt, bộ gõ):
 ```sh
 cd Sources/OpenKey/macOS
 swiftc ModernKey/SwitchKey.swift SwitchKeyCheck/main.swift -o /tmp/skc && /tmp/skc
+cd ..
+clang++ -std=c++17 -fsanitize=address -Iengine engine/*.cpp macOS/EngineCheck/main.cpp -o /tmp/ec && /tmp/ec
 ```
 
 Bản phát hành chính thức được build, ký Developer ID và notarize tự động bởi `.github/workflows/macos-release.yml` khi đẩy tag `vX.Y.Z`.

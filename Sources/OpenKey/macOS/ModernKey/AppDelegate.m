@@ -234,10 +234,6 @@ static const struct { const char* key; int* var; } kSettingVars[] = {
     return YES;
 }
 
-- (void)applicationWillTerminate:(NSNotification *)aNotification {
-    // Insert code here to tear down your application
-}
-
 -(void) createStatusBarMenu {
     NSStatusBar *statusBar = [NSStatusBar systemStatusBar];
     statusItem = [statusBar statusItemWithLength:NSVariableStatusItemLength];
@@ -437,11 +433,6 @@ static const struct { const char* key; int* var; } kSettingVars[] = {
 
 -(void) onAboutSelected {
     [ControlPanel showWithTab:3];
-}
-
-#pragma mark -Short key event
--(void)onSwitchLanguage {
-    [self onInputMethodSelected];
 }
 
 #pragma mark Reset OpenKey after mac computer awake
