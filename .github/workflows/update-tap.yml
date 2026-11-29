@@ -1,0 +1,62 @@
+# When a release is published, point the Homebrew cask in frzzyone/homebrew-tap at its Tinykey.zip.
+# Needs the HOMEBREW_TAP_TOKEN secret (fine-grained token, contents:write on frzzyone/homebrew-tap).
+
+name: Update Homebrew tap
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  cask:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download release zip
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p Tinykey.zip
+          echo "VERSION=${TAG#v}" >> "$GITHUB_ENV"
+          echo "SHA256=$(sha256sum Tinykey.zip | cut -d' ' -f1)" >> "$GITHUB_ENV"
+
+      - name: Update cask
+        env:
+          TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+        run: |
+          git clone "https://x-access-token:$TAP_TOKEN@github.com/frzzyone/homebrew-tap.git" tap
+          mkdir -p tap/Casks
+          cat > tap/Casks/tinykey.rb <<EOF
+          cask "tinykey" do
+            version "$VERSION"
+            sha256 "$SHA256"
+
+            url "https://github.com/frzzyone/tinykey/releases/download/v#{version}/Tinykey.zip"
+            name "Tinykey"
+            desc "Vietnamese input method based on OpenKey"
+            homepage "https://github.com/frzzyone/tinykey"
+
+            livecheck do
+              url :url
+              strategy :github_latest
+            end
+
+            depends_on macos: ">= :ventura"
+
+            app "Tinykey.app"
+
+            uninstall quit: "io.github.frzzyone.tinykey"
+
+            zap trash: "~/Library/Preferences/io.github.frzzyone.tinykey.plist"
+          end
+          EOF
+          cd tap
+          git add Casks/tinykey.rb
+          if git diff --cached --quiet; then echo "cask already up to date"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "tinykey $VERSION"
+          git push

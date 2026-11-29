@@ -1,5 +1,7 @@
-# Builds, Developer ID-signs, notarizes and publishes Tinykey when a tag like v2.1.0 is pushed,
-# then updates the cask in frzzyone/homebrew-tap. Safe to re-run for the same tag.
+# Builds, Developer ID-signs and notarizes Tinykey when a tag like v2.1.0 is pushed, and attaches
+# Tinykey.zip to a DRAFT release. Download and test it, then press "Publish release" on GitHub:
+# that triggers update-tap.yml, which points the Homebrew cask at the published zip.
+# Safe to re-run for the same tag.
 #
 # Before tagging: bump MARKETING_VERSION (and CURRENT_PROJECT_VERSION) to match the tag.
 # The app's update check reads the latest GitHub release, so publishing the release is all it needs.
@@ -10,7 +12,7 @@
 #   APPLE_ID               Apple ID email of the developer account
 #   APPLE_APP_PASSWORD     app-specific password for that Apple ID (account.apple.com → Sign-In and Security)
 #   APPLE_TEAM_ID          10-character team ID
-#   HOMEBREW_TAP_TOKEN     optional: fine-grained token with contents:write on frzzyone/homebrew-tap
+#   (update-tap.yml) HOMEBREW_TAP_TOKEN: fine-grained token with contents:write on frzzyone/homebrew-tap
 
 name: macOS release
 
@@ -28,9 +30,15 @@ env:
 
 jobs:
   release:
-    runs-on: macos-latest
+    # same Xcode generation as local development (macos-latest still ships Xcode 26)
+    runs-on: xcode-27
     steps:
       - uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: |
+          sudo xcode-select -s /Applications/Xcode_27.1.app
+          xcodebuild -version
 
       - name: Check version
         run: |
@@ -84,48 +92,13 @@ jobs:
           xcrun stapler staple "$APP"
           spctl -a -vv "$APP"
           ditto -c -k --keepParent "$APP" "$ZIP"
-          echo "SHA256=$(shasum -a 256 "$ZIP" | cut -d' ' -f1)" >> "$GITHUB_ENV"
 
-      - name: Publish GitHub release
+      - name: Attach to draft release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
             gh release upload "$GITHUB_REF_NAME" "$ZIP" --clobber
           else
-            gh release create "$GITHUB_REF_NAME" "$ZIP" --title "Tinykey $VERSION" --generate-notes
+            gh release create "$GITHUB_REF_NAME" "$ZIP" --draft --title "Tinykey $VERSION" --generate-notes
           fi
-
-      - name: Update Homebrew tap
-        env:
-          TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
-        if: env.TAP_TOKEN != ''
-        run: |
-          git clone "https://x-access-token:$TAP_TOKEN@github.com/frzzyone/homebrew-tap.git" tap
-          mkdir -p tap/Casks
-          cat > tap/Casks/tinykey.rb <<EOF
-          cask "tinykey" do
-            version "$VERSION"
-            sha256 "$SHA256"
-
-            url "https://github.com/frzzyone/tinykey/releases/download/v#{version}/Tinykey.zip"
-            name "Tinykey"
-            desc "Vietnamese input method based on OpenKey"
-            homepage "https://github.com/frzzyone/tinykey"
-
-            depends_on macos: ">= :ventura"
-
-            app "Tinykey.app"
-
-            uninstall quit: "io.github.frzzyone.tinykey"
-
-            zap trash: "~/Library/Preferences/io.github.frzzyone.tinykey.plist"
-          end
-          EOF
-          cd tap
-          git add Casks/tinykey.rb
-          if git diff --cached --quiet; then echo "cask already up to date"; exit 0; fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "tinykey $VERSION"
-          git push

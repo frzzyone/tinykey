@@ -22,4 +22,4 @@ cd ..
 clang++ -std=c++17 -fsanitize=address -Iengine engine/*.cpp macOS/EngineCheck/main.cpp -o /tmp/ec && /tmp/ec
 ```
 
-Bản phát hành chính thức được build, ký Developer ID và notarize tự động bởi `.github/workflows/macos-release.yml` khi đẩy tag `vX.Y.Z`.
+Phát hành: tăng `MARKETING_VERSION`/`CURRENT_PROJECT_VERSION`, đẩy tag `vX.Y.Z`. `.github/workflows/macos-release.yml` build, ký Developer ID, notarize và tạo bản phát hành **nháp** kèm `Tinykey.zip`. Tải về kiểm tra, rồi bấm *Publish release*: `update-tap.yml` sẽ cập nhật cask trong `frzzyone/homebrew-tap`.
