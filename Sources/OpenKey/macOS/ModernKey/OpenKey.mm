@@ -43,8 +43,6 @@ NSDictionary *keyStringToKeyCodeMap = @{
 
 extern AppDelegate* appDelegate;
 extern int vSendKeyStepByStep;
-extern int vFixChromiumBrowser;
-extern int vPerformLayoutCompat;
 extern "C" CFMachPortRef eventTap;
 extern int vRecordingHotKey;
 
@@ -54,9 +52,6 @@ extern "C" {
                                @"com.sublimetext.2",
                              ];
     
-    //browsers that need the "Sửa lỗi trên Chromium" workaround
-    NSArray* _chromiumApps = @[@"com.google.Chrome", @"com.brave.Browser",
-                               @"com.microsoft.edgemac.Dev", @"com.microsoft.edgemac.Beta", @"com.microsoft.Edge.Dev", @"com.microsoft.Edge"];
     NSArray* _recommendWorkaroundDisabledApp = @[@"com.apple.Spotlight"];
     
     CGEventSourceRef myEventSource = NULL;
@@ -90,24 +85,17 @@ extern "C" {
         LOAD_DATA(vQuickTelex, QuickTelex);
         LOAD_DATA(vUseModernOrthography, ModernOrthography);
         LOAD_DATA(vRestoreIfWrongSpelling, RestoreIfInvalidWord);
-        LOAD_DATA(vFixRecommendBrowser, FixRecommendBrowser);
-        LOAD_DATA(vUseMacro, UseMacro);
-        LOAD_DATA(vUseMacroInEnglishMode, UseMacroInEnglishMode);
-        LOAD_DATA(vAutoCapsMacro, vAutoCapsMacro);
         LOAD_DATA(vSendKeyStepByStep, SendKeyStepByStep);
         LOAD_DATA(vUseSmartSwitchKey, UseSmartSwitchKey);
         LOAD_DATA(vUpperCaseFirstChar, UpperCaseFirstChar);
         
         LOAD_DATA(vTempOffSpelling, vTempOffSpelling);
-        LOAD_DATA(vAllowConsonantZFWJ, vAllowConsonantZFWJ);
         LOAD_DATA(vQuickEndConsonant, vQuickEndConsonant);
         LOAD_DATA(vQuickStartConsonant, vQuickStartConsonant);
         LOAD_DATA(vOtherLanguage, vOtherLanguage);
         LOAD_DATA(vTempOffOpenKey, vTempOffOpenKey);
         
-        LOAD_DATA(vFixChromiumBrowser, vFixChromiumBrowser);
         
-        LOAD_DATA(vPerformLayoutCompat, vPerformLayoutCompat);
         
         myEventSource = CGEventSourceCreate(kCGEventSourceStatePrivate);
         pData = (vKeyHookState*)vKeyInit();
@@ -153,7 +141,6 @@ extern "C" {
     }
 
     BOOL shouldUseRecommendWorkaround(NSString* topApp, BOOL spotlightVisible) {
-        if (!vFixRecommendBrowser) return false;
         if (spotlightVisible) return false;
         if (topApp == nil) return true;
         return ![_recommendWorkaroundDisabledApp containsObject:topApp];
@@ -382,6 +369,7 @@ extern "C" {
             vLanguage = 0;
         [appDelegate onImputMethodChanged:YES];
         startNewSession();
+        vTempOffEngine(false); // a ⌘ tap before switching must not pause the first word
     }
     
     void handleMacro() {
@@ -477,7 +465,7 @@ extern "C" {
         if (type == kCGEventKeyDown)
             _swallowGlobeKey = false;
         
-        if (type == kCGEventKeyDown && vPerformLayoutCompat) {
+        if (type == kCGEventKeyDown) { // map by produced character: identity on QWERTY, fixes Dvorak/Colemak…
             // If conversion fail, use current keycode
            _keycode = ConvertEventToKeyboadLayoutCompatKeyCode(event, _keycode);
         }
@@ -527,17 +515,6 @@ extern "C" {
         
         //If is in english mode
         if (vLanguage == 0) {
-            if (vUseMacro && vUseMacroInEnglishMode && type == kCGEventKeyDown) {
-                vEnglishMode((type == kCGEventKeyDown ? vKeyEventState::KeyDown : vKeyEventState::MouseDown),
-                             _keycode,
-                             (_flag & kCGEventFlagMaskShift) || (_flag & kCGEventFlagMaskAlphaShift),
-                             OTHER_CONTROL_KEY);
-                
-                if (pData->code == vReplaceMaro) { //handle macro in english mode
-                    handleMacro();
-                    return NULL;
-                }
-            }
             return event;
         }
         
@@ -577,17 +554,8 @@ extern "C" {
 
                 //fix autocomplete
                 if (shouldUseRecommendWorkaround(FRONT_APP, spotlightVisible) && pData->extCode != 4) {
-                    if (vFixChromiumBrowser && [_chromiumApps containsObject:FRONT_APP]) {
-                        if (pData->backspaceCount > 0) {
-                            SendShiftAndLeftArrow();
-                            if (pData->backspaceCount == 1)
-                                pData->backspaceCount--;
-                        }
-                    } else {
-                        SendEmptyCharacter();
-                        pData->backspaceCount++;
-                    
-                    }
+                    SendEmptyCharacter();
+                    pData->backspaceCount++;
                 }
 
                 if (shouldUseSelectionReplacement(FRONT_APP, spotlightVisible) && pData->backspaceCount > 0) {

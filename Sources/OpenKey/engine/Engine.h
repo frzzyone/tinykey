@@ -94,29 +94,9 @@ extern int vQuickTelex;
  */
 extern int vRestoreIfWrongSpelling;
 
-/*
- * Fix recommend browser's address, excel,...
- * 0: No
- * 1: Yes
- */
-extern int vFixRecommendBrowser;
 
-/**
- * Macro on or off
- */
-extern int vUseMacro;
 
-/**
- * Still use macro if you are in english mode
- */
-extern int vUseMacroInEnglishMode;
 
-/**
- * Ex: define: btw -> by the way
- * Type: `Btw` -> `By the way`
- * Type: `BTW` -> `BY THE WAY`
- */
-extern int vAutoCapsMacro;
 
 /**
  * auto switch language when switch app
@@ -139,12 +119,6 @@ extern int vUpperCaseFirstChar;
  */
 extern int vTempOffSpelling;
 
-/**
- * Allow write word with consonant Z, F, W, J
- * 0: No
- * 1: Yes
- */
-extern int vAllowConsonantZFWJ;
 
 /**
  * 0: No; 1: Yes
@@ -204,10 +178,6 @@ void vKeyHandleEvent(const vKeyEvent& event,
  */
 void startNewSession();
 
-/**
- * do some task in english mode (use for macro)
- */
-void vEnglishMode(const vKeyEventState& state, const Uint16& data, const bool& isCaps, const bool& otherControlKey);
 
 /**
  * temporarily turn off spell checking

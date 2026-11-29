@@ -189,7 +189,7 @@ void checkSpelling(const bool& forceCheckVowel=false) {
                 for (j = 0; j < _consonantTable[i].size(); j++) {
                     if (_spellingEndIndex > j &&
                         (_consonantTable[i][j] & ~(vQuickStartConsonant ? END_CONSONANT_MASK : 0)) != CHR(j) &&
-                        (_consonantTable[i][j] & ~(vAllowConsonantZFWJ ? CONSONANT_ALLOW_MASK : 0)) != CHR(j)) {
+                        _consonantTable[i][j] != CHR(j)) {
                         _spellingFlag = true;
                         break;
                     }
@@ -1043,8 +1043,7 @@ void upperCaseFirstCharacter() {
         TypingWord[0] |= CAPS_MASK;
         hData[0] = GET(TypingWord[0]);
         _upperCaseStatus = 0;
-        if (vUseMacro)
-            hMacroKey[0] |= CAPS_MASK;
+        hMacroKey[0] |= CAPS_MASK;
     }
 }
 
@@ -1277,36 +1276,6 @@ bool checkQuickConsonant() {
 }
 /*==========================================================================================================*/
 
-void vEnglishMode(const vKeyEventState& state, const Uint16& data, const bool& isCaps, const bool& otherControlKey) {
-    hCode = vDoNothing;
-    if (state == vKeyEventState::MouseDown || (otherControlKey && !isCaps)) {
-        hMacroKey.clear();
-        _willTempOffEngine = false;
-    } else if (data == KEY_SPACE) {
-        if (!_hasHandledMacro && findMacro(hMacroKey, hMacroData)) {
-            hCode = vReplaceMaro;
-            hBPC = (Byte)hMacroKey.size();
-        }
-        hMacroKey.clear();
-        _willTempOffEngine = false;
-    } else if (data == KEY_DELETE) {
-        if (hMacroKey.size() > 0) {
-            hMacroKey.pop_back();
-        } else {
-            _willTempOffEngine = false;
-        }
-    } else {
-        if (isWordBreak(vKeyEvent::Keyboard, state, data) &&
-            std::find(_charKeyCode.begin(), _charKeyCode.end(), data) == _charKeyCode.end()) {
-            hMacroKey.clear();
-            _willTempOffEngine = false;
-        } else {
-            if (!_willTempOffEngine)
-                hMacroKey.push_back(data | (isCaps ? CAPS_MASK : 0));
-        }
-    }
-}
-
 void vKeyHandleEvent(const vKeyEvent& event,
                      const vKeyEventState& state,
                      const Uint16& data,
@@ -1322,7 +1291,7 @@ void vKeyHandleEvent(const vKeyEvent& event,
         hExt = 1; //word break
         
         //check macro feature
-        if (vUseMacro && isMacroBreakCode(data) && !_hasHandledMacro && findMacro(hMacroKey, hMacroData)) {
+        if (isMacroBreakCode(data) && !_hasHandledMacro && findMacro(hMacroKey, hMacroData)) {
             hCode = vReplaceMaro;
             hBPC = (Byte)hMacroKey.size();
             _hasHandledMacro = true;
@@ -1361,7 +1330,7 @@ void vKeyHandleEvent(const vKeyEvent& event,
         }
         
         //insert key for macro function
-        if (vUseMacro) {
+        { // macro key tracking
             if (_isCharKeyCode) {
                 hMacroKey.push_back(data | (_isCaps ? CAPS_MASK : 0));
             } else {
@@ -1381,7 +1350,7 @@ void vKeyHandleEvent(const vKeyEvent& event,
         if (!tempDisableKey && vCheckSpelling) {
             checkSpelling(true); //force check spelling
         }
-        if (vUseMacro && !_hasHandledMacro && findMacro(hMacroKey, hMacroData)) { //macro
+        if (!_hasHandledMacro && findMacro(hMacroKey, hMacroData)) { //macro
             hCode = vReplaceMaro;
             hBPC = (Byte)hMacroKey.size();
             _spaceCount++;
@@ -1397,7 +1366,7 @@ void vKeyHandleEvent(const vKeyEvent& event,
             hCode = vDoNothing;
             _spaceCount++;
         }
-        if (vUseMacro) {
+        { // macro key tracking
             hMacroKey.clear();
         }
         if (vUpperCaseFirstChar && _upperCaseStatus == 1) {
@@ -1444,7 +1413,7 @@ void vKeyHandleEvent(const vKeyEvent& event,
                 if (vCheckSpelling)
                     checkSpelling();
             }
-            if (vUseMacro && hMacroKey.size() > 0) {
+            if (hMacroKey.size() > 0) {
                 hMacroKey.pop_back();
             }
             
@@ -1511,7 +1480,7 @@ void vKeyHandleEvent(const vKeyEvent& event,
         }
         
         //insert or replace key for macro feature
-        if (vUseMacro) {
+        { // macro key tracking
             if (hCode == vDoNothing) {
                 hMacroKey.push_back(data | (_isCaps ? CAPS_MASK : 0));
             } else if (hCode == vWillProcess || hCode == vRestore) {

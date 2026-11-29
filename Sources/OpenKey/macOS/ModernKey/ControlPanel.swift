@@ -73,8 +73,6 @@ struct InputTab: View {
                 Group {
                     Toggle("Tự khôi phục phím với từ sai", isOn: p.toggle("RestoreIfInvalidWord"))
                         .help("Từ nào gõ sai với Tiếng Việt thì tự động khôi phục các phím đã gõ")
-                    Toggle("Cho phép \"z w j f\" làm phụ âm", isOn: p.toggle("vAllowConsonantZFWJ"))
-                        .help("Vẫn cho phép gõ các chữ z w j f làm phụ âm đầu khi bật tính năng kiểm tra chính tả")
                     Toggle("Tạm tắt chính tả bằng phím ⌃", isOn: p.toggle("vTempOffSpelling"))
                         .help("Tạm tắt kiểm tra chính tả khi gõ một từ nào đó như từ Đắk Lắk, Krông,... Kiểm tra chính tả sẽ phục hồi trở lại cho từ tiếp theo")
                 }
@@ -83,8 +81,6 @@ struct InputTab: View {
 
             Section("Tùy chọn") {
                 Toggle("Đặt dấu oà, uý (thay vì òa, úy)", isOn: p.toggle("ModernOrthography"))
-                Toggle("Sửa lỗi gợi ý (trình duyệt, Excel,...)", isOn: p.toggle("FixRecommendBrowser"))
-                    .help("Sửa lỗi đúp từ trên thanh địa chỉ trình duyệt, Excel,...")
                 Toggle("Viết hoa chữ cái đầu câu", isOn: p.toggle("UpperCaseFirstChar"))
                     .help("Tự động viết hoa sau dấu chấm ngắt câu và sau khi xuống dòng")
                 Toggle("Chuyển chế độ thông minh", isOn: p.toggle("UseSmartSwitchKey"))
@@ -104,10 +100,6 @@ struct MacroTab: View {
     var body: some View {
         Form {
             Section {
-                Toggle("Cho phép gõ tắt", isOn: p.toggle("UseMacro"))
-                    .help("Bật chế độ gõ tắt để tiết kiệm thời gian gõ")
-                Toggle("Gõ tắt cả khi tắt gõ tiếng Việt", isOn: p.toggle("UseMacroInEnglishMode"))
-                Toggle("Tự động viết hoa theo phím tắt", isOn: p.toggle("vAutoCapsMacro"))
                 LabeledContent("Bảng gõ tắt") {
                     Button("Chỉnh sửa…") { p.app.onMacroSelected() }
                 }
@@ -133,16 +125,7 @@ struct SystemTab: View {
             Section {
                 Toggle("Khởi động cùng macOS", isOn: p.toggle("RunOnStartup"))
             }
-            Section("Tương thích") {
-                Toggle("Gửi từng phím", isOn: p.toggle("SendKeyStepByStep"))
-                    .help("Mặc định nên tắt, với các ứng dụng gặp lỗi thì thử bật tính năng này lên")
-                Toggle("Sửa lỗi trên Chromium (beta)", isOn: p.toggle("vFixChromiumBrowser"))
-                    .disabled(!p.isOn("FixRecommendBrowser"))
-                    .help("Cần bật \"Sửa lỗi gợi ý\" trong tab Bộ gõ")
-                Toggle("Telex trên layout khác (Dvorak, Colemak, …)", isOn: p.toggle("vPerformLayoutCompat"))
-            }
             Section("Cập nhật") {
-                Toggle("Kiểm tra bản mới lúc khởi động", isOn: p.toggle("DontCheckUpdate", inverted: true))
                 LabeledContent("Phiên bản \(Bundle.main.shortVersion)") {
                     Button(checking ? "Đang kiểm tra…" : "Kiểm tra ngay") {
                         checking = true

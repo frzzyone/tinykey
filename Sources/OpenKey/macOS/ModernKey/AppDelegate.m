@@ -33,25 +33,18 @@ int vQuickTelex = 0;
 #define DEFAULT_SWITCH_STATUS 0x7A000206 //default option + z
 int vSwitchKeyStatus = DEFAULT_SWITCH_STATUS;
 int vRestoreIfWrongSpelling = 0;
-int vFixRecommendBrowser = 1;
-int vUseMacro = 1;
-int vUseMacroInEnglishMode = 1;
-int vAutoCapsMacro = 0;
 int vSendKeyStepByStep = 0;
 int vUseSmartSwitchKey = 1;
 int vUpperCaseFirstChar = 0;
 int vTempOffSpelling = 0;
-int vAllowConsonantZFWJ = 0;
 int vQuickStartConsonant = 0;
 int vQuickEndConsonant = 0;
 int vOtherLanguage = 1; //new on version 2.0
 int vTempOffOpenKey = 0; //new on version 2.0
 
 
-int vPerformLayoutCompat = 0;
 
 //beta feature
-int vFixChromiumBrowser = 0; //new on version 2.0
 
 // set while the control panel records a new switch key; the event tap passes keys through
 int vRecordingHotKey = 0;
@@ -60,15 +53,10 @@ int vRecordingHotKey = 0;
 static const struct { const char* key; int* var; } kSettingVars[] = {
     {"Spelling", &vCheckSpelling}, {"ModernOrthography", &vUseModernOrthography},
     {"QuickTelex", &vQuickTelex}, {"RestoreIfInvalidWord", &vRestoreIfWrongSpelling},
-    {"FixRecommendBrowser", &vFixRecommendBrowser}, {"UseMacro", &vUseMacro},
-    {"UseMacroInEnglishMode", &vUseMacroInEnglishMode}, {"vAutoCapsMacro", &vAutoCapsMacro},
-    {"SendKeyStepByStep", &vSendKeyStepByStep}, {"UseSmartSwitchKey", &vUseSmartSwitchKey},
-    {"UpperCaseFirstChar", &vUpperCaseFirstChar}, {"vTempOffSpelling", &vTempOffSpelling},
-    {"vAllowConsonantZFWJ", &vAllowConsonantZFWJ}, {"vQuickStartConsonant", &vQuickStartConsonant},
-    {"vQuickEndConsonant", &vQuickEndConsonant},
-    {"vOtherLanguage", &vOtherLanguage}, {"vTempOffOpenKey", &vTempOffOpenKey},
-    {"vFixChromiumBrowser", &vFixChromiumBrowser}, {"vPerformLayoutCompat", &vPerformLayoutCompat},
-    {"SwitchKeyStatus", &vSwitchKeyStatus},
+    {"UseSmartSwitchKey", &vUseSmartSwitchKey}, {"UpperCaseFirstChar", &vUpperCaseFirstChar},
+    {"vTempOffSpelling", &vTempOffSpelling}, {"vQuickStartConsonant", &vQuickStartConsonant},
+    {"vQuickEndConsonant", &vQuickEndConsonant}, {"vOtherLanguage", &vOtherLanguage},
+    {"vTempOffOpenKey", &vTempOffOpenKey}, {"SwitchKeyStatus", &vSwitchKeyStatus},
 };
 
 
@@ -198,10 +186,8 @@ static const struct { const char* key; int* var; } kSettingVars[] = {
     }
     [[NSUserDefaults standardUserDefaults] setInteger:1 forKey:@"NonFirstTime"];
     
-    //check update if enable
-    NSInteger dontCheckUpdate = [[NSUserDefaults standardUserDefaults] integerForKey:@"DontCheckUpdate"];
-    if (!dontCheckUpdate)
-        [OpenKeyManager checkNewVersion:nil callbackFunc:nil];
+    // silent unless a newer release exists
+    [OpenKeyManager checkNewVersion:nil callbackFunc:nil];
     
     // Show the real login-item state; only the user (or reset) changes it.
     [[NSUserDefaults standardUserDefaults] setInteger:(SMAppService.mainAppService.status == SMAppServiceStatusEnabled) forKey:@"RunOnStartup"];
@@ -255,23 +241,15 @@ static const struct { const char* key; int* var; } kSettingVars[] = {
     vQuickTelex = 0; [[NSUserDefaults standardUserDefaults] setInteger:vQuickTelex forKey:@"QuickTelex"];
     vUseModernOrthography = 0; [[NSUserDefaults standardUserDefaults] setInteger:vUseModernOrthography forKey:@"ModernOrthography"];
     vRestoreIfWrongSpelling = 0; [[NSUserDefaults standardUserDefaults] setInteger:vRestoreIfWrongSpelling forKey:@"RestoreIfInvalidWord"];
-    vFixRecommendBrowser = 1; [[NSUserDefaults standardUserDefaults] setInteger:vFixRecommendBrowser forKey:@"FixRecommendBrowser"];
-    vUseMacro = 1; [[NSUserDefaults standardUserDefaults] setInteger:vUseMacro forKey:@"UseMacro"];
-    vUseMacroInEnglishMode = 0; [[NSUserDefaults standardUserDefaults] setInteger:vUseMacroInEnglishMode forKey:@"UseMacroInEnglishMode"];
     vSendKeyStepByStep = 0;[[NSUserDefaults standardUserDefaults] setInteger:vSendKeyStepByStep forKey:@"SendKeyStepByStep"];
     vUseSmartSwitchKey = 1;[[NSUserDefaults standardUserDefaults] setInteger:vUseSmartSwitchKey forKey:@"UseSmartSwitchKey"];
     vUpperCaseFirstChar = 0;[[NSUserDefaults standardUserDefaults] setInteger:vUpperCaseFirstChar forKey:@"UpperCaseFirstChar"];
     vTempOffSpelling = 0;[[NSUserDefaults standardUserDefaults] setInteger:vTempOffSpelling forKey:@"vTempOffSpelling"];
-    vAllowConsonantZFWJ = 0;[[NSUserDefaults standardUserDefaults] setInteger:vAllowConsonantZFWJ forKey:@"vAllowConsonantZFWJ"];
     vQuickStartConsonant = 0;[[NSUserDefaults standardUserDefaults] setInteger:vQuickStartConsonant forKey:@"vQuickStartConsonant"];
     vQuickEndConsonant = 0;[[NSUserDefaults standardUserDefaults] setInteger:vQuickEndConsonant forKey:@"vQuickEndConsonant"];
     vOtherLanguage = 1;[[NSUserDefaults standardUserDefaults] setInteger:vOtherLanguage forKey:@"vOtherLanguage"];
     vTempOffOpenKey = 0;[[NSUserDefaults standardUserDefaults] setInteger:vTempOffOpenKey forKey:@"vTempOffOpenKey"];
-    vFixChromiumBrowser = 0;[[NSUserDefaults standardUserDefaults] setInteger:vFixChromiumBrowser forKey:@"vFixChromiumBrowser"];
-    vPerformLayoutCompat = 0;[[NSUserDefaults standardUserDefaults] setInteger:vPerformLayoutCompat forKey:@"vPerformLayoutCompat"];
-    vAutoCapsMacro = 0;[[NSUserDefaults standardUserDefaults] setInteger:vAutoCapsMacro forKey:@"vAutoCapsMacro"];
 
-    [[NSUserDefaults standardUserDefaults] setInteger:0 forKey:@"DontCheckUpdate"];
     [[NSUserDefaults standardUserDefaults] setInteger:1 forKey:@"RunOnStartup"];
     [self setRunOnStartup:YES];
 

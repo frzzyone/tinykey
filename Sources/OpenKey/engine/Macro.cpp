@@ -162,7 +162,7 @@ bool findMacro(vector<Uint32>& key, vector<Uint32>& macroContentCode) {
         macroContentCode = data.macroContentCode;
         return true;
     }
-    if (vAutoCapsMacro) {
+    { // auto-caps: "Ko" → "Không", "KO" → "KHÔNG"
         _macroFlag = false;
         if (key.size() > 1 && modifyCaseUnicode(key[1], false)) {
             _macroFlag = true;
