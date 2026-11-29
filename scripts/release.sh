@@ -4,15 +4,15 @@
 #
 # Signing uses the account's cloud-managed Developer ID certificate through Xcode, so none is
 # installed and this runs on a Mac signed in to the team in Xcode, not in CI.
-# One-time setup, with an app-specific password from account.apple.com:
-#   xcrun notarytool store-credentials tinykey --apple-id <Apple ID> --team-id Y9NZ58HM2S
+# Notarizes with the "tinyfin" notarytool profile (same Apple account); to make one:
+#   xcrun notarytool store-credentials tinyfin --apple-id <Apple ID> --team-id Y9NZ58HM2S
 # Before running: bump MARKETING_VERSION and CURRENT_PROJECT_VERSION. Safe to re-run.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
 PROJECT="$ROOT/Sources/OpenKey/macOS/OpenKey.xcodeproj"
 REPO=frzzyone/tinykey
-PROFILE="${NOTARY_PROFILE:-tinykey}"
+PROFILE="${NOTARY_PROFILE:-tinyfin}"
 WORK="$ROOT/build/release.noindex"   # *.noindex: keeps the app copies out of Spotlight
 rm -rf "$WORK" && mkdir -p "$WORK"
 
