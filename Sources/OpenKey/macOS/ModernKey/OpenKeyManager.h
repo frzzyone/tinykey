@@ -11,6 +11,8 @@
 
 #import <Cocoa/Cocoa.h>
 
+#define PROJECT_REPO "frzzyone/tinykey"
+
 typedef void (^CheckNewVersionCallback)(void);
 
 @interface OpenKeyManager : NSObject

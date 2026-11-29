@@ -1,8 +1,8 @@
 # Builds, Developer ID-signs, notarizes and publishes OpenKey Next when a tag like v2.1.0 is pushed,
 # then updates the cask in frzzyone/homebrew-tap. Safe to re-run for the same tag.
 #
-# Before tagging: MARKETING_VERSION == tag, and version.json's versionName/versionCode ==
-# MARKETING_VERSION/CURRENT_PROJECT_VERSION (the in-app update check compares build numbers).
+# Before tagging: bump MARKETING_VERSION (and CURRENT_PROJECT_VERSION) to match the tag.
+# The app's update check reads the latest GitHub release, so publishing the release is all it needs.
 #
 # Repository secrets:
 #   MACOS_CERTIFICATE      base64 of a .p12 export of the "Developer ID Application" certificate + private key
@@ -32,16 +32,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Check versions
+      - name: Check version
         run: |
-          settings=$(xcodebuild -project "$PROJECT" -target OpenKey -configuration Release -showBuildSettings)
-          version=$(awk '/ MARKETING_VERSION =/ {print $3}' <<<"$settings")
-          build=$(awk '/ CURRENT_PROJECT_VERSION =/ {print $3}' <<<"$settings")
-          json_version=$(plutil -extract latestVersion.versionName raw version.json)
-          json_build=$(plutil -extract latestVersion.versionCode raw version.json)
+          version=$(xcodebuild -project "$PROJECT" -target OpenKey -configuration Release -showBuildSettings | awk '/ MARKETING_VERSION =/ {print $3}')
           [ "v$version" = "$GITHUB_REF_NAME" ] || { echo "::error::tag $GITHUB_REF_NAME != MARKETING_VERSION $version"; exit 1; }
-          [ "$json_version" = "$version" ] && [ "$json_build" = "$build" ] || {
-            echo "::error::version.json ($json_version/$json_build) != project ($version/$build)"; exit 1; }
           echo "VERSION=$version" >> "$GITHUB_ENV"
 
       - name: Import signing certificate

@@ -113,28 +113,32 @@ static CFRunLoopSourceRef runLoopSource;
 
 #pragma mark -AutoUpdate feature
 
+// Latest GitHub release vs. this build's CFBundleShortVersionString (tags look like "v2.1.0").
 +(void)checkNewVersion:(NSWindow*)parent callbackFunc:(CheckNewVersionCallback) callback {
-    NSURL* url = [NSURL URLWithString:@"https://raw.githubusercontent.com/frzzyone/openkey-next/main/version.json"];
+    NSURL* url = [NSURL URLWithString:@"https://api.github.com/repos/" PROJECT_REPO "/releases/latest"];
     [[[NSURLSession sharedSession] dataTaskWithURL:url completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
-        NSDictionary* ver = nil;
-        if (((NSHTTPURLResponse *)response).statusCode == 200 && data) {
+        NSString* current = [[NSBundle mainBundle] objectForInfoDictionaryKey:@"CFBundleShortVersionString"];
+        NSString* latest = nil;
+        NSInteger status = [response isKindOfClass:[NSHTTPURLResponse class]] ? ((NSHTTPURLResponse *)response).statusCode : 0;
+        if (status == 404) {
+            latest = current; // no release published yet
+        } else if (status == 200 && data) {
             id object = [NSJSONSerialization JSONObjectWithData:data options:0 error:nil];
-            if ([object isKindOfClass:[NSDictionary class]] && [object[@"latestVersion"] isKindOfClass:[NSDictionary class]])
-                ver = object[@"latestVersion"];
+            if ([object isKindOfClass:[NSDictionary class]] && [object[@"tag_name"] isKindOfClass:[NSString class]])
+                latest = [object[@"tag_name"] stringByTrimmingCharactersInSet:[NSCharacterSet characterSetWithCharactersInString:@"vV"]];
         }
         dispatch_async(dispatch_get_main_queue(), ^{
             // callback != nil means the user pressed "check now": always report back
             if (callback != nil)
                 callback();
-            if (ver == nil) {
+            if (latest == nil) {
                 if (callback != nil)
                     [self showMessage:parent message:@"Không kiểm tra được phiên bản mới!" subMsg:@"Vui lòng kiểm tra kết nối mạng rồi thử lại."];
                 return;
             }
-            int versionCode = (int)[ver[@"versionCode"] integerValue];
-            int currentVersionCode = (int)[[[NSBundle mainBundle] objectForInfoDictionaryKey:@"CFBundleVersion"] integerValue];
-            if (versionCode > currentVersionCode || callback != nil)
-                [self showUpdateMessage:parent needUpdating:versionCode > currentVersionCode newVersion:ver[@"versionName"]];
+            BOOL newer = [latest compare:current options:NSNumericSearch] == NSOrderedDescending;
+            if (newer || callback != nil)
+                [self showUpdateMessage:parent needUpdating:newer newVersion:latest];
         });
     }] resume];
 }
@@ -167,7 +171,6 @@ static CFRunLoopSourceRef runLoopSource;
 }
 
 +(void)launchUpdateHelper {
-    // The bundled OpenKeyUpdate.app no longer exists; send the user to the releases page instead.
-    [[NSWorkspace sharedWorkspace] openURL:[NSURL URLWithString:@"https://github.com/frzzyone/openkey-next/releases"]];
+    [[NSWorkspace sharedWorkspace] openURL:[NSURL URLWithString:@"https://github.com/" PROJECT_REPO "/releases/latest"]];
 }
 @end
