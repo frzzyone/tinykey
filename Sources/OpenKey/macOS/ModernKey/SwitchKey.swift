@@ -3,7 +3,7 @@
 //  OpenKey
 //
 //  The "SwitchKeyStatus" preference, as laid out in Engine.h:
-//  0xFF key code · 0x100 ⌃ · 0x200 ⌥ · 0x400 ⌘ · 0x800 ⇧ · 0x1000 🌐 · 0x8000 beep · 0xFF000000 display char
+//  0xFF key code · 0x100 ⌃ · 0x200 ⌥ · 0x400 ⌘ · 0x800 ⇧ · 0x1000 🌐 · 0xFF000000 display char
 //
 
 import Foundation
@@ -14,7 +14,6 @@ struct SwitchKey: Equatable {
     static let command: UInt32 = 0x400
     static let shift: UInt32 = 0x800
     static let fn: UInt32 = 0x1000
-    static let beep: UInt32 = 0x8000
     static let noKey: UInt8 = 0xFE      // modifier-only hotkey
     static let spaceKeyCode: UInt8 = 49 // kVK_Space
 

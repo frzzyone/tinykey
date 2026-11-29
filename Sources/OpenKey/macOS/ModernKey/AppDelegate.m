@@ -47,7 +47,6 @@ int vQuickEndConsonant = 0;
 int vOtherLanguage = 1; //new on version 2.0
 int vTempOffOpenKey = 0; //new on version 2.0
 
-int vShowIconOnDock = 0; //new on version 2.0
 
 int vPerformLayoutCompat = 0;
 
@@ -69,7 +68,7 @@ static const struct { const char* key; int* var; } kSettingVars[] = {
     {"vQuickEndConsonant", &vQuickEndConsonant},
     {"vOtherLanguage", &vOtherLanguage}, {"vTempOffOpenKey", &vTempOffOpenKey},
     {"vFixChromiumBrowser", &vFixChromiumBrowser}, {"vPerformLayoutCompat", &vPerformLayoutCompat},
-    {"vShowIconOnDock", &vShowIconOnDock}, {"SwitchKeyStatus", &vSwitchKeyStatus},
+    {"SwitchKeyStatus", &vSwitchKeyStatus},
 };
 
 
@@ -185,25 +184,12 @@ static const struct { const char* key; int* var; } kSettingVars[] = {
         return;
     }
     
-    vShowIconOnDock = (int)[[NSUserDefaults standardUserDefaults] integerForKey:@"vShowIconOnDock"];
-    if (vShowIconOnDock)
-        [NSApp setActivationPolicy: NSApplicationActivationPolicyRegular];
-    
-    if (vSwitchKeyStatus & 0x8000)
-        NSBeep();
-
     [self createStatusBarMenu];
     
     //init
     dispatch_async(dispatch_get_main_queue(), ^{
-        if (![OpenKeyManager initEventTap]) {
+        if (![OpenKeyManager initEventTap])
             [self onControlPanelSelected];
-        } else {
-            NSInteger showui = [[NSUserDefaults standardUserDefaults] integerForKey:@"ShowUIOnStartup"];
-            if (showui == 1) {
-                [self onControlPanelSelected];
-            }
-        }
     });
     
     //load default config if is first launch
@@ -233,8 +219,6 @@ static const struct { const char* key; int* var; } kSettingVars[] = {
 -(void) createStatusBarMenu {
     NSStatusBar *statusBar = [NSStatusBar systemStatusBar];
     statusItem = [statusBar statusItemWithLength:NSVariableStatusItemLength];
-    statusItem.button.image = [NSImage imageNamed:@"Status"];
-    statusItem.button.alternateImage = [NSImage imageNamed:@"StatusHighlighted"];
     
     theMenu = [[NSMenu alloc] initWithTitle:@""];
     [theMenu setAutoenablesItems:NO];
@@ -283,19 +267,16 @@ static const struct { const char* key; int* var; } kSettingVars[] = {
     vQuickEndConsonant = 0;[[NSUserDefaults standardUserDefaults] setInteger:vQuickEndConsonant forKey:@"vQuickEndConsonant"];
     vOtherLanguage = 1;[[NSUserDefaults standardUserDefaults] setInteger:vOtherLanguage forKey:@"vOtherLanguage"];
     vTempOffOpenKey = 0;[[NSUserDefaults standardUserDefaults] setInteger:vTempOffOpenKey forKey:@"vTempOffOpenKey"];
-    vShowIconOnDock = 0;[[NSUserDefaults standardUserDefaults] setInteger:vShowIconOnDock forKey:@"vShowIconOnDock"];
     vFixChromiumBrowser = 0;[[NSUserDefaults standardUserDefaults] setInteger:vFixChromiumBrowser forKey:@"vFixChromiumBrowser"];
     vPerformLayoutCompat = 0;[[NSUserDefaults standardUserDefaults] setInteger:vPerformLayoutCompat forKey:@"vPerformLayoutCompat"];
     vAutoCapsMacro = 0;[[NSUserDefaults standardUserDefaults] setInteger:vAutoCapsMacro forKey:@"vAutoCapsMacro"];
 
     [[NSUserDefaults standardUserDefaults] setInteger:0 forKey:@"DontCheckUpdate"];
-    [[NSUserDefaults standardUserDefaults] setInteger:1 forKey:@"GrayIcon"];
     [[NSUserDefaults standardUserDefaults] setInteger:1 forKey:@"RunOnStartup"];
     [self setRunOnStartup:YES];
 
     // apply the side effects the individual settings would have triggered
     OnSpellCheckingChanged();
-    [self showIconOnDock:NO];
 
     [self fillData];
 }
@@ -318,11 +299,6 @@ static const struct { const char* key; int* var; } kSettingVars[] = {
         OnSpellCheckingChanged();
     } else if ([key isEqualToString:@"RunOnStartup"]) {
         [self setRunOnStartup:value];
-    } else if ([key isEqualToString:@"GrayIcon"]) {
-        [self setGrayIcon:value];
-    } else if ([key isEqualToString:@"vShowIconOnDock"]) {
-        if (!value) [ControlPanel close];
-        [self showIconOnDock:value];
     }
 }
 
@@ -334,14 +310,6 @@ static const struct { const char* key; int* var; } kSettingVars[] = {
         NSLog(@"OpenKey Next: login item %@ failed: %@", val ? @"register" : @"unregister", error);
     // keep the toggle truthful if registration failed or needs approval
     [[NSUserDefaults standardUserDefaults] setInteger:(service.status == SMAppServiceStatusEnabled) forKey:@"RunOnStartup"];
-}
-
--(void)setGrayIcon:(BOOL)val {
-    [self fillData];
-}
-
--(void)showIconOnDock:(BOOL)val {
-    [NSApp setActivationPolicy: val ? NSApplicationActivationPolicyRegular : NSApplicationActivationPolicyAccessory];
 }
 
 #pragma mark -StatusBar menu data
@@ -364,18 +332,10 @@ static const struct { const char* key; int* var; } kSettingVars[] = {
 - (void) fillData {
     //fill data
     NSInteger intInputMethod = [[NSUserDefaults standardUserDefaults] integerForKey:@"InputMethod"];
-    NSInteger grayIcon = [[NSUserDefaults standardUserDefaults] integerForKey:@"GrayIcon"];
-    if (intInputMethod == 1) {
-        [menuInputMethod setState:NSControlStateValueOn];
-        statusItem.button.image = [NSImage imageNamed:@"Status"];
-        [statusItem.button.image setTemplate:(grayIcon ? YES : NO)];
-        statusItem.button.alternateImage = [NSImage imageNamed:@"StatusHighlighted"];
-    } else {
-        [menuInputMethod setState:NSControlStateValueOff];
-        statusItem.button.image = [NSImage imageNamed:@"StatusEng"];
-        [statusItem.button.image setTemplate:(grayIcon ? YES : NO)];
-        statusItem.button.alternateImage = [NSImage imageNamed:@"StatusHighlightedEng"];
-    }
+    [menuInputMethod setState:intInputMethod == 1 ? NSControlStateValueOn : NSControlStateValueOff];
+    NSImage* icon = [NSImage imageNamed:intInputMethod == 1 ? @"Status" : @"StatusEng"];
+    icon.template = YES; // monochrome, adapts to light/dark menu bars
+    statusItem.button.image = icon;
     vLanguage = (int)intInputMethod;
     
     NSInteger intInputType = [[NSUserDefaults standardUserDefaults] integerForKey:@"InputType"];

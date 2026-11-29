@@ -65,8 +65,6 @@ struct InputTab: View {
                 }
                 .help("Lựa chọn kiểu gõ của bạn")
                 LabeledContent("Phím chuyển") { SwitchKeyEditor(p: p) }
-                Toggle("Kêu beep khi chuyển", isOn: p.switchKeyBit(SwitchKey.beep))
-                    .help("Kêu tiếng beep mỗi khi chuyển chế độ, không có tác dụng với tính năng chuyển chế độ thông minh")
             }
 
             Section("Chính tả") {
@@ -134,10 +132,6 @@ struct SystemTab: View {
         Form {
             Section {
                 Toggle("Khởi động cùng macOS", isOn: p.toggle("RunOnStartup"))
-                Toggle("Mở bảng này khi khởi động", isOn: p.toggle("ShowUIOnStartup"))
-                Toggle("Hiện biểu tượng trên Dock", isOn: p.toggle("vShowIconOnDock"))
-                Toggle("Biểu tượng đơn sắc trên thanh menu", isOn: p.toggle("GrayIcon"))
-                    .help("Biểu tượng đen trắng, hợp với Dark Mode")
             }
             Section("Tương thích") {
                 Toggle("Gửi từng phím", isOn: p.toggle("SendKeyStepByStep"))
@@ -177,7 +171,6 @@ struct SystemTab: View {
         alert.beginSheetModal(for: window) { response in
             guard response == .alertFirstButtonReturn else { return }
             p.app.loadDefaultConfig()
-            p.app.applySetting("ShowUIOnStartup", value: 0)
         }
     }
 }

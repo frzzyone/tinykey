@@ -23,11 +23,9 @@
 -(void)setRunOnStartup:(BOOL)val;
 -(void)loadDefaultConfig;
 
--(void)setGrayIcon:(BOOL)val;
 
 -(void)onMacroSelected;
 
--(void)showIconOnDock:(BOOL)val;
 
 // Used by the SwiftUI control panel (ControlPanel.swift)
 @property (readonly) int switchKeyStatus;

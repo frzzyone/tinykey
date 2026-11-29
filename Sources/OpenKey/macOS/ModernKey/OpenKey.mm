@@ -380,8 +380,6 @@ extern "C" {
             vLanguage = 1;
         else
             vLanguage = 0;
-        if (HAS_BEEP(vSwitchKeyStatus))
-            NSBeep();
         [appDelegate onImputMethodChanged:YES];
         startNewSession();
     }
