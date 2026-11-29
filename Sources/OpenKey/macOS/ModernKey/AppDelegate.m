@@ -209,7 +209,16 @@ static const struct { const char* key; int* var; } kSettingVars[] = {
     theMenu = [[NSMenu alloc] initWithTitle:@""];
     [theMenu setAutoenablesItems:NO];
     
-    NSMenuItem* menuInputType = [theMenu addItemWithTitle:@"Kiểu gõ" action:nil keyEquivalent:@""];
+    // input types listed inline under a heading
+    [theMenu addItemWithTitle:@"Kiểu gõ" action:nil keyEquivalent:@""].enabled = NO;
+    mnuTelex = [theMenu addItemWithTitle:@"Telex" action:@selector(onInputTypeSelected:) keyEquivalent:@""];
+    mnuTelex.tag = 0;
+    mnuVNI = [theMenu addItemWithTitle:@"VNI" action:@selector(onInputTypeSelected:) keyEquivalent:@""];
+    mnuVNI.tag = 1;
+    mnuSimpleTelex1 = [theMenu addItemWithTitle:@"Simple Telex 1" action:@selector(onInputTypeSelected:) keyEquivalent:@""];
+    mnuSimpleTelex1.tag = 2;
+    mnuSimpleTelex2 = [theMenu addItemWithTitle:@"Simple Telex 2" action:@selector(onInputTypeSelected:) keyEquivalent:@""];
+    mnuSimpleTelex2.tag = 3;
     
     [theMenu addItem:[NSMenuItem separatorItem]];
     
@@ -221,13 +230,18 @@ static const struct { const char* key; int* var; } kSettingVars[] = {
     [theMenu addItemWithTitle:@"Thoát" action:@selector(terminate:) keyEquivalent:@"q"];
     
     
-    [self setInputTypeMenu:menuInputType];
     
     // Click toggles Tiếng Việt / English; right-click (or ⌃-click) opens the menu.
     statusItem.button.target = self;
     statusItem.button.action = @selector(onStatusItemClicked:);
     [statusItem.button sendActionOn:NSEventMaskLeftMouseUp | NSEventMaskRightMouseUp];
     statusItem.button.toolTip = @"Bấm: chuyển Tiếng Việt / English\nChuột phải: menu";
+    // VoiceOver can't right-click: expose the menu as an accessibility action
+    __weak AppDelegate* weakSelf = self;
+    statusItem.button.accessibilityCustomActions = @[[[NSAccessibilityCustomAction alloc] initWithName:@"Mở menu" handler:^BOOL{
+        [weakSelf showStatusMenu];
+        return YES;
+    }]];
     
     [self fillData];
 }
@@ -235,13 +249,17 @@ static const struct { const char* key; int* var; } kSettingVars[] = {
 -(void)onStatusItemClicked:(id)sender {
     NSEvent* event = NSApp.currentEvent;
     if (event.type == NSEventTypeRightMouseUp || (event.modifierFlags & NSEventModifierFlagControl)) {
-        // attach the menu only for this click, so a plain click stays a toggle
-        statusItem.menu = theMenu;
-        [statusItem.button performClick:nil];
-        statusItem.menu = nil;
+        [self showStatusMenu];
     } else {
         switchLanguage(); // same path as the switch hotkey
     }
+}
+
+-(void)showStatusMenu {
+    // attach the menu only while it's shown, so a plain click stays a toggle
+    statusItem.menu = theMenu;
+    [statusItem.button performClick:nil];
+    statusItem.menu = nil;
 }
 
 -(void)loadDefaultConfig {
@@ -302,21 +320,6 @@ static const struct { const char* key; int* var; } kSettingVars[] = {
 }
 
 #pragma mark -StatusBar menu data
-
-- (void)setInputTypeMenu:(NSMenuItem*) parent {
-    //sub for Kieu Go
-    NSMenu *sub = [[NSMenu alloc] initWithTitle:@""];
-    [sub setAutoenablesItems:NO];
-    mnuTelex = [sub addItemWithTitle:@"Telex" action:@selector(onInputTypeSelected:) keyEquivalent:@""];
-    mnuTelex.tag = 0;
-    mnuVNI = [sub addItemWithTitle:@"VNI" action:@selector(onInputTypeSelected:) keyEquivalent:@""];
-    mnuVNI.tag = 1;
-    mnuSimpleTelex1 = [sub addItemWithTitle:@"Simple Telex 1" action:@selector(onInputTypeSelected:) keyEquivalent:@""];
-    mnuSimpleTelex1.tag = 2;
-    mnuSimpleTelex2 = [sub addItemWithTitle:@"Simple Telex 2" action:@selector(onInputTypeSelected:) keyEquivalent:@""];
-    mnuSimpleTelex2.tag = 3;
-    [theMenu setSubmenu:sub forItem:parent];
-}
 
 - (void) fillData {
     //fill data
