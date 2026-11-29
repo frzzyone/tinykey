@@ -25,4 +25,13 @@ var f = d
 f.setKey(code: 96, character: 0xEF)
 assert(f.keyLabel == "Phím 96")
 
+// A key without ⌃/⌥/⌘/🌐 would eat that letter; modifier-only combos are fine.
+var bare = SwitchKey(defaultsValue: 0x7A000206)   // ⌥Z
+assert(bare.isUsable)
+bare.set(SwitchKey.option, false)
+assert(!bare.isUsable)
+bare.set(SwitchKey.shift, true)
+assert(!bare.isUsable)
+assert(SwitchKey(defaultsValue: -33550082).isUsable) // 🌐 only, no key
+
 print("SwitchKey OK")

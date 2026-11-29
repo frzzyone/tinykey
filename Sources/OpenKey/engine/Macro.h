@@ -50,6 +50,9 @@ void getAllMacro(vector<vector<Uint32>>& keys, vector<string>& macroTexts, vecto
 /**
  * add new macro to memory
  */
+#define MAX_MACRO_NAME_BYTES 255
+#define MAX_MACRO_CONTENT_BYTES 65535
+/** false if the name is empty or too long, the content too long, or the table full */
 bool addMacro(const string& macroText, const string& macroContent);
 
 /**

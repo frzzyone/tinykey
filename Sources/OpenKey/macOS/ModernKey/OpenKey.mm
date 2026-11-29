@@ -61,7 +61,8 @@ extern "C" {
     CGEventRef eventBackSpaceUp;
     UniChar _newChar;
     CGEventRef _newEventDown, _newEventUp;
-    CGKeyCode _keycode;
+    CGKeyCode _keycode;    // layout-compatible (what the engine sees)
+    CGKeyCode _rawKeycode; // physical key: hotkey matching and re-posting
     CGEventFlags _flag, _lastFlag = 0, _privateFlag;
     CGEventTapProxy _proxy;
     
@@ -165,7 +166,7 @@ extern "C" {
             if (_languageTemp != -1) {
                 vLanguage = _languageTemp & 0x01; // data saved by OpenKey also holds a code table in the upper bits
                 [appDelegate onImputMethodChanged:NO];
-                startNewSession();
+                RequestNewSession();
             } else {
                 saveSmartSwitchKeyData();
             }
@@ -202,7 +203,11 @@ extern "C" {
         return list;
     }
     
-    void MacroSet(NSString* name, NSString* content) { addMacro(name.UTF8String, content.UTF8String); saveMacros(); }
+    BOOL MacroSet(NSString* name, NSString* content) {
+        if (!addMacro(name.UTF8String, content.UTF8String)) return NO;
+        saveMacros();
+        return YES;
+    }
     void MacroDelete(NSString* name) { deleteMacro(name.UTF8String); saveMacros(); }
     void MacroImport(NSString* path, BOOL append) { readFromFile(path.UTF8String, append); saveMacros(); }
     void MacroExport(NSString* path) { saveToFile(path.UTF8String); }
@@ -362,7 +367,7 @@ extern "C" {
         
         //the case when hCode is vRestore or vRestoreAndStartNewSession, the word is invalid and last key is control key such as TAB, LEFT ARROW, RIGHT ARROW,...
         if (_willSendControlKey) {
-            SendKeyCode(_keycode);
+            SendKeyCode(_rawKeycode);
         }
     }
             
@@ -380,7 +385,7 @@ extern "C" {
         if (HAS_FN(hotKeyData) && !(_lastFlag & kCGEventFlagMaskSecondaryFn))
             return false;
         if (checkKeyCode) {
-            if (GET_SWITCH_KEY(hotKeyData) != _keycode)
+            if (GET_SWITCH_KEY(hotKeyData) != _rawKeycode)
                 return false;
         }
         return true;
@@ -392,7 +397,9 @@ extern "C" {
         else
             vLanguage = 0;
         [appDelegate onImputMethodChanged:YES];
-        startNewSession();
+        // English mode never feeds the engine: forget the last Vietnamese word entirely,
+        // so Backspace + tone after switching back can't rewrite the wrong text
+        RequestNewSession();
         vTempOffEngine(false); // a ⌘ tap before switching must not pause the first word
     }
     
@@ -421,7 +428,7 @@ extern "C" {
                 }
             }
         }
-        SendKeyCode(_keycode | (_flag & kCGEventFlagMaskShift ? CAPS_MASK : 0));
+        SendKeyCode(_rawKeycode | (_flag & kCGEventFlagMaskShift ? CAPS_MASK : 0));
     }
 
     // TODO: Research API to convert character into CGKeyCode more elegantly!
@@ -429,7 +436,13 @@ extern "C" {
         // Infomation about capitalization (shift/caps) is already included
         // in the original CGEvent, only find out which position on keyboard a key is pressed
         NSString *lowercasedKeyString = [keyString lowercaseString];
-        if (!lowercasedKeyString) {
+        // Only letters, digits and [ ] identify a Telex/VNI key the same way on every layout.
+        // Symbols move between shifted/unshifted positions (UK "#", JIS "@"), so they keep the
+        // physical key instead of turning into a digit, i.e. a VNI tone.
+        static NSCharacterSet* layoutIndependent =
+            [NSCharacterSet characterSetWithCharactersInString:@"abcdefghijklmnopqrstuvwxyz0123456789[]"];
+        if (lowercasedKeyString.length != 1 ||
+            ![layoutIndependent characterIsMember:[lowercasedKeyString characterAtIndex:0]]) {
             return fallback;
         }
         
@@ -474,6 +487,7 @@ extern "C" {
         
         _flag = CGEventGetFlags(event);
         _keycode = (CGKeyCode)CGEventGetIntegerValueField(event, kCGKeyboardEventKeycode);
+        _rawKeycode = _keycode;
 
         // Keyboards with a 🌐 key send it as its own keyDown/keyUp (keycode 179) after fn's
         // flagsChanged. It isn't text: feeding it to the engine put a junk key at the start of
@@ -496,7 +510,7 @@ extern "C" {
         
         //switch language shortcut
         if (type == kCGEventKeyDown) {
-            if (GET_SWITCH_KEY(vSwitchKeyStatus) != _keycode) {
+            if (GET_SWITCH_KEY(vSwitchKeyStatus) != _rawKeycode) {
                 _lastFlag = 0;
             } else if (checkHotKey(vSwitchKeyStatus, GET_SWITCH_KEY(vSwitchKeyStatus) != 0xFE)) {
                 switchLanguage();
@@ -606,7 +620,7 @@ extern "C" {
                         }
                     }
                     if (pData->code == vRestore || pData->code == vRestoreAndStartNewSession) {
-                        SendKeyCode(_keycode | ((_flag & kCGEventFlagMaskAlphaShift) || (_flag & kCGEventFlagMaskShift) ? CAPS_MASK : 0));
+                        SendKeyCode(_rawKeycode | ((_flag & kCGEventFlagMaskAlphaShift) || (_flag & kCGEventFlagMaskShift) ? CAPS_MASK : 0));
                     }
                     if (pData->code == vRestoreAndStartNewSession) {
                         startNewSession();

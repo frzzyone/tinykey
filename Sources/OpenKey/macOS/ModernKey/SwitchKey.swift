@@ -32,6 +32,11 @@ struct SwitchKey: Equatable {
         raw = (raw & 0x00FF_FF00) | UInt32(code) | (UInt32(character) << 24)
     }
 
+    /// A real key needs ⌃, ⌥, ⌘ or 🌐; with only ⇧ (or nothing) it would swallow normal typing.
+    var isUsable: Bool {
+        keyCode == Self.noKey || has(Self.control) || has(Self.option) || has(Self.command) || has(Self.fn)
+    }
+
     var keyLabel: String {
         if keyCode == Self.noKey { return "" }
         if keyCode == Self.spaceKeyCode { return "Space" }

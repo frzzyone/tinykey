@@ -38,7 +38,10 @@ final class Prefs: ObservableObject {
     }
 
     var switchKey: SwitchKey { SwitchKey(defaultsValue: Int(app.switchKeyStatus)) }
-    func save(_ key: SwitchKey) { app.applySetting("SwitchKeyStatus", value: key.defaultsValue) }
+    func save(_ key: SwitchKey) {
+        guard key.isUsable else { objectWillChange.send(); return } // toggle snaps back
+        app.applySetting("SwitchKeyStatus", value: key.defaultsValue)
+    }
     func switchKeyBit(_ bit: UInt32) -> Binding<Bool> {
         Binding(get: { self.switchKey.has(bit) },
                 set: { var k = self.switchKey; k.set(bit, $0); self.save(k) })
@@ -172,7 +175,13 @@ struct MacroTab: View {
 
     private func save() {
         guard !name.isEmpty, !content.isEmpty else { return }
-        MacroSet(name, content)
+        guard MacroSet(name, content) else {
+            let alert = NSAlert()
+            alert.messageText = "Gõ tắt quá dài"
+            alert.informativeText = "Phần gõ tắt tối đa khoảng 80 chữ tiếng Việt (255 byte); phần thay bằng tối đa 65.535 byte."
+            alert.runModal()
+            return
+        }
         name = ""
         content = ""
         reload()
@@ -325,6 +334,7 @@ struct SwitchKeyEditor: View {
             default:
                 key.setKey(code: UInt8(truncatingIfNeeded: event.keyCode),
                            character: event.charactersIgnoringModifiers?.utf8.first ?? 0)
+                if !key.isUsable { key.set(SwitchKey.option, true) } // a bare letter can't be the switch key
                 p.save(key)
             }
             stop()

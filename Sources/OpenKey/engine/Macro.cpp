@@ -87,13 +87,17 @@ void initMacroMap(const Byte* pData, const int& size) {
     }
     Uint8 macroTextSize;
     Uint16 macroContentSize;
+    // every read is bounds-checked: a damaged store loads what it can instead of over-reading
     for (int i = 0; i < macroCount; i++) {
+        if (cursor + 1 > (Uint32)size) break;
         macroTextSize = pData[cursor++];
+        if (cursor + macroTextSize + 2 > (Uint32)size) break;
         string macroText((char*)pData + cursor, macroTextSize);
         cursor += macroTextSize;
         
         memcpy(&macroContentSize, pData + cursor, 2);
         cursor+=2;
+        if (cursor + macroContentSize > (Uint32)size) break;
         string macroContent((char*)pData + cursor, macroContentSize);
         cursor += macroContentSize;
         
@@ -214,9 +218,14 @@ void getAllMacro(vector<vector<Uint32>>& keys, vector<string>& macroTexts, vecto
 }
 
 bool addMacro(const string& macroText, const string& macroContent) {
+    // limits of the saved format: 1-byte name length, 2-byte content length, 2-byte count
+    if (macroText.empty() || macroText.size() > MAX_MACRO_NAME_BYTES || macroContent.size() > MAX_MACRO_CONTENT_BYTES)
+        return false;
     vector<Uint32> key;
     convert(macroText, key);
     if (macroMap.find(key) == macroMap.end()) { //add new macro
+        if (macroMap.size() >= 0xFFFF)
+            return false;
         MacroData data;
         data.macroText = macroText;
         data.macroContent = macroContent;
@@ -260,6 +269,7 @@ void readFromFile(const string& path, const bool& append) {
             macroMap.clear();
         }
         while (getline (myfile,line) ) {
+            if (!line.empty() && line.back() == '\r') line.pop_back(); // files saved on Windows (UniKey)
             k++;
             if (k == 1) continue;
             pos = line.find(":");

@@ -15,7 +15,8 @@ extern "C" {
 /// [[name, content], …]
 NSArray<NSArray<NSString*>*>* MacroList(void);
 /// Adds the macro, or replaces the content of an existing one with the same name.
-void MacroSet(NSString* name, NSString* content);
+/// NO if the name is longer than 255 bytes (UTF-8) or the content longer than 65535 bytes.
+BOOL MacroSet(NSString* name, NSString* content);
 void MacroDelete(NSString* name);
 /// UniKey/OpenKey text format ("name:content" per line). append = keep existing macros.
 void MacroImport(NSString* path, BOOL append);
