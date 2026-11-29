@@ -11,6 +11,7 @@
 #import "Engine.h"
 #import "AppDelegate.h"
 
+#define KEY_GLOBE 179 // 🌐 key on Apple keyboards (no Carbon kVK_ constant)
 #define FRONT_APP [[NSWorkspace sharedWorkspace] frontmostApplication].bundleIdentifier
 #define OTHER_CONTROL_KEY (_flag & kCGEventFlagMaskCommand) || (_flag & kCGEventFlagMaskControl) || \
                             (_flag & kCGEventFlagMaskAlternate) || (_flag & kCGEventFlagMaskSecondaryFn) || \
@@ -621,6 +622,12 @@ extern "C" {
         
         _flag = CGEventGetFlags(event);
         _keycode = (CGKeyCode)CGEventGetIntegerValueField(event, kCGKeyboardEventKeycode);
+
+        // Keyboards with a 🌐 key send it as its own keyDown/keyUp (keycode 179) after fn's
+        // flagsChanged. It isn't text: feeding it to the engine put a junk key at the start of
+        // the next word, so the first word after a 🌐 language switch stayed unconverted.
+        if (_keycode == KEY_GLOBE && (type == kCGEventKeyDown || type == kCGEventKeyUp))
+            return event;
         
         if (type == kCGEventKeyDown && vPerformLayoutCompat) {
             // If conversion fail, use current keycode
