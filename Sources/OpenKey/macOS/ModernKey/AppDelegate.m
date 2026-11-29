@@ -243,7 +243,8 @@ static const struct { const char* key; int* var; } kSettingVars[] = {
     [theMenu addItemWithTitle:@"Giới thiệu" action:@selector(onAboutSelected) keyEquivalent:@""];
     [theMenu addItem:[NSMenuItem separatorItem]];
     
-    [theMenu addItemWithTitle:@"Thoát" action:@selector(terminate:) keyEquivalent:@"q"];
+    // own action, not terminate:, so macOS doesn't add its automatic Quit icon
+    [theMenu addItemWithTitle:@"Thoát" action:@selector(onQuit) keyEquivalent:@""];
     
     
     
@@ -268,6 +269,10 @@ static const struct { const char* key; int* var; } kSettingVars[] = {
     } else {
         switchLanguage(); // same path as the switch hotkey
     }
+}
+
+-(void)onQuit {
+    [NSApp terminate:nil];
 }
 
 -(void)showStatusMenu {
