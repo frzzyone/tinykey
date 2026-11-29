@@ -2,9 +2,5 @@
 	"latestVersion": {
 		"versionName": "2.1.0",
 		"versionCode": 50
-	},
-	"latestWinVersion": {
-		"versionName": "2.0.2",
-		"versionCode": 131074
 	}
 }
