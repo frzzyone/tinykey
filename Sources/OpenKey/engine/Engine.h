@@ -54,12 +54,6 @@ extern int vLanguage;
  */
 extern int vInputType;
 
-/**
- * 0: No
- * 1: Yes
- */
-extern int vFreeMark;
-
 /*
  * 0: Unicode
  * 1: TCVN3 (ABC)
