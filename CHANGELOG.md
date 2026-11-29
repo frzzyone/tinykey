@@ -4,7 +4,7 @@
 Bản đầu tiên của Tinykey, tiếp nối OpenKey 2.0.5 của Mai Vũ Tuyên.
 - Tên mới Tinykey (bundle ID mới); lần chạy đầu tự nhập cấu hình, gõ tắt và chế độ theo ứng dụng từ OpenKey.
 - Hỗ trợ macOS 13 Ventura đến macOS 26 Tahoe; bản phát hành ký Developer ID và notarize, cài bằng `brew install --cask frzzyone/tap/tinykey`.
-- Bảng điều khiển mới (SwiftUI).
+- Bảng điều khiển mới (SwiftUI), bảng gõ tắt nằm ngay trong tab "Gõ tắt" (thêm, sửa, xoá, tìm, nhập/xuất file UniKey). Bấm biểu tượng trên thanh menu để chuyển Anh/Việt, chuột phải để mở menu.
 - Dùng được phím 🌐 (Globe/fn) làm phím chuyển Anh/Việt; không cần tắt tác vụ 🌐 của macOS, và từ đầu tiên sau khi chuyển được gõ đúng.
 - Bộ gõ tự bật lại khi macOS tạm vô hiệu hóa (trước đây phải khởi động lại).
 - Khởi động cùng macOS dùng API mới (SMAppService); kiểm tra bản mới qua GitHub Releases.

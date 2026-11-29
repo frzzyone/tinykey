@@ -10,6 +10,7 @@
 #import <Foundation/Foundation.h>
 #import "Engine.h"
 #import "AppDelegate.h"
+#import "MacroBridge.h"
 
 #define KEY_GLOBE 179 // 🌐 key on Apple keyboards (no Carbon kVK_ constant)
 #define FRONT_APP [[NSWorkspace sharedWorkspace] frontmostApplication].bundleIdentifier
@@ -182,6 +183,29 @@ extern "C" {
     void OnSpellCheckingChanged() {
         vSetCheckSpelling();
     }
+    
+    // ---- macro table for the control panel (MacroBridge.h)
+    static void saveMacros() {
+        vector<Byte> data;
+        getMacroSaveData(data);
+        [[NSUserDefaults standardUserDefaults] setObject:[NSData dataWithBytes:data.data() length:data.size()] forKey:@"macroData"];
+    }
+    
+    NSArray<NSArray<NSString*>*>* MacroList(void) {
+        vector<vector<Uint32>> keys;
+        vector<string> names, contents;
+        getAllMacro(keys, names, contents);
+        NSMutableArray* list = [NSMutableArray arrayWithCapacity:names.size()];
+        for (size_t i = 0; i < names.size(); i++)
+            [list addObject:@[[NSString stringWithUTF8String:names[i].c_str()] ?: @"",
+                              [NSString stringWithUTF8String:contents[i].c_str()] ?: @""]];
+        return list;
+    }
+    
+    void MacroSet(NSString* name, NSString* content) { addMacro(name.UTF8String, content.UTF8String); saveMacros(); }
+    void MacroDelete(NSString* name) { deleteMacro(name.UTF8String); saveMacros(); }
+    void MacroImport(NSString* path, BOOL append) { readFromFile(path.UTF8String, append); saveMacros(); }
+    void MacroExport(NSString* path) { saveToFile(path.UTF8String); }
     
     void SendPureCharacter(const Uint16& ch) {
         _newEventDown = CGEventCreateKeyboardEvent(myEventSource, 0, true);

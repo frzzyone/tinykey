@@ -96,12 +96,64 @@ struct InputTab: View {
 
 struct MacroTab: View {
     @ObservedObject var p: Prefs
+    @State private var macros = MacroTab.load()
+    @State private var name = ""
+    @State private var content = ""
+    @State private var search = ""
+    @FocusState private var nameFocused: Bool
+
+    private static func load() -> [[String]] {
+        MacroList().sorted { $0[0].localizedStandardCompare($1[0]) == .orderedAscending }
+    }
+    private var exists: Bool { macros.contains { $0[0] == name } }
+    private var shown: [[String]] {
+        search.isEmpty ? macros : macros.filter { $0[0].localizedCaseInsensitiveContains(search) || $0[1].localizedCaseInsensitiveContains(search) }
+    }
 
     var body: some View {
         Form {
             Section {
-                LabeledContent("Bảng gõ tắt") {
-                    Button("Chỉnh sửa…") { p.app.onMacroSelected() }
+                HStack {
+                    TextField("Gõ tắt", text: $name, prompt: Text("ko"))
+                        .frame(width: 100)
+                        .focused($nameFocused)
+                    TextField("Thay bằng", text: $content, prompt: Text("không"))
+                    Button(exists ? "Sửa" : "Thêm", action: save)
+                        .disabled(name.isEmpty || content.isEmpty)
+                }
+                .labelsHidden()
+                .textFieldStyle(.roundedBorder)
+                .onSubmit(save)
+                if macros.count > 10 {
+                    TextField("Tìm", text: $search, prompt: Text("Tìm gõ tắt"))
+                        .labelsHidden()
+                        .textFieldStyle(.roundedBorder)
+                }
+                ForEach(shown, id: \.self) { macro in
+                    HStack {
+                        Text(macro[0]).fontWeight(.medium)
+                        Spacer()
+                        Text(macro[1]).foregroundStyle(.secondary).lineLimit(1).truncationMode(.tail)
+                        Button { MacroDelete(macro[0]); reload() } label: {
+                            Image(systemName: "minus.circle.fill").foregroundStyle(.secondary)
+                        }
+                        .buttonStyle(.borderless)
+                        .accessibilityLabel("Xoá \(macro[0])")
+                    }
+                    .contentShape(Rectangle())
+                    .onTapGesture { name = macro[0]; content = macro[1]; nameFocused = true }
+                }
+                if macros.isEmpty {
+                    Text("Chưa có gõ tắt nào. Ví dụ: ko → không, Ko → Không, KO → KHÔNG.")
+                        .foregroundStyle(.secondary)
+                }
+            } header: {
+                Text("Bảng gõ tắt")
+            } footer: {
+                HStack {
+                    Spacer()
+                    Button("Nhập…", action: importFile)
+                    Button("Xuất…", action: exportFile).disabled(macros.isEmpty)
                 }
             }
             Section("Gõ nhanh") {
@@ -113,6 +165,44 @@ struct MacroTab: View {
             }
         }
         .panelForm()
+        .onAppear { nameFocused = true }
+    }
+
+    private func reload() { macros = Self.load() }
+
+    private func save() {
+        guard !name.isEmpty, !content.isEmpty else { return }
+        MacroSet(name, content)
+        name = ""
+        content = ""
+        reload()
+        nameFocused = true
+    }
+
+    private func importFile() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.plainText]
+        panel.message = "Chọn file gõ tắt (định dạng UniKey/OpenKey)"
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        var append = true
+        if !macros.isEmpty {
+            let alert = NSAlert()
+            alert.messageText = "Giữ lại các gõ tắt hiện có?"
+            alert.informativeText = "Chọn “Thay thế” để xoá bảng hiện tại trước khi nhập."
+            alert.addButton(withTitle: "Giữ lại")
+            alert.addButton(withTitle: "Thay thế")
+            append = alert.runModal() == .alertFirstButtonReturn
+        }
+        MacroImport(url.path, append)
+        reload()
+    }
+
+    private func exportFile() {
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [.plainText]
+        panel.nameFieldStringValue = "GoTat.txt"
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        MacroExport(url.path)
     }
 }
 
@@ -273,9 +363,10 @@ private extension Bundle {
     private static var window: NSWindow?
     private static var tabs: NSTabViewController?
 
-    @objc static func showAbout() {
+    /// 0 Bộ gõ · 1 Gõ tắt · 2 Hệ thống · 3 Thông tin
+    @objc static func show(tab: Int) {
         show()
-        tabs?.selectedTabViewItemIndex = 3
+        tabs?.selectedTabViewItemIndex = tab
     }
 
     @objc static func show() {

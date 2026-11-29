@@ -67,7 +67,6 @@ static const struct { const char* key; int* var; } kSettingVars[] = {
 
 
 @implementation AppDelegate {
-    NSWindowController *_macroWC;
     
     NSStatusItem *statusItem;
     NSMenu *theMenu;
@@ -129,15 +128,32 @@ static const struct { const char* key; int* var; } kSettingVars[] = {
     [NSApp terminate:0];
 }
 
+- (void)applicationWillFinishLaunching:(NSNotification *)notification {
+    // Not shown (menu-bar app), but provides ⌘Q, ⌘W and the Edit shortcuts in text fields.
+    NSMenu* mainMenu = [[NSMenu alloc] init];
+    NSMenu* appMenu = [[NSMenu alloc] init];
+    [appMenu addItemWithTitle:@"Đóng cửa sổ" action:@selector(performClose:) keyEquivalent:@"w"];
+    [appMenu addItemWithTitle:@"Thoát Tinykey" action:@selector(terminate:) keyEquivalent:@"q"];
+    [mainMenu addItemWithTitle:@"" action:nil keyEquivalent:@""].submenu = appMenu;
+    NSMenu* editMenu = [[NSMenu alloc] initWithTitle:@"Edit"];
+    [editMenu addItemWithTitle:@"Undo" action:NSSelectorFromString(@"undo:") keyEquivalent:@"z"];
+    [editMenu addItemWithTitle:@"Redo" action:NSSelectorFromString(@"redo:") keyEquivalent:@"Z"];
+    [editMenu addItemWithTitle:@"Cut" action:@selector(cut:) keyEquivalent:@"x"];
+    [editMenu addItemWithTitle:@"Copy" action:@selector(copy:) keyEquivalent:@"c"];
+    [editMenu addItemWithTitle:@"Paste" action:@selector(paste:) keyEquivalent:@"v"];
+    [editMenu addItemWithTitle:@"Select All" action:@selector(selectAll:) keyEquivalent:@"a"];
+    [mainMenu addItemWithTitle:@"" action:nil keyEquivalent:@""].submenu = editMenu;
+    NSApp.mainMenu = mainMenu;
+}
+
 - (void)applicationDidFinishLaunching:(NSNotification *)aNotification {
     appDelegate = self;
     [self importLegacySettings];
     
     [self registerSupportedNotification];
     
-    //set quick tooltip
-    [[NSUserDefaults standardUserDefaults] setObject: [NSNumber numberWithInt: 50]
-                                              forKey: @"NSInitialToolTipDelay"];
+    // OpenKey stored a 50 ms tooltip delay in its preferences (imported on first launch); use the system's
+    [[NSUserDefaults standardUserDefaults] removeObjectForKey:@"NSInitialToolTipDelay"];
     
     //check whether this app has been launched before that or not
     //Only check instances owned by current user (for multi-user/Fast User Switching support)
@@ -235,7 +251,6 @@ static const struct { const char* key; int* var; } kSettingVars[] = {
     statusItem.button.target = self;
     statusItem.button.action = @selector(onStatusItemClicked:);
     [statusItem.button sendActionOn:NSEventMaskLeftMouseUp | NSEventMaskRightMouseUp];
-    statusItem.button.toolTip = @"Bấm: chuyển Tiếng Việt / English\nChuột phải: menu";
     // VoiceOver can't right-click: expose the menu as an accessibility action
     __weak AppDelegate* weakSelf = self;
     statusItem.button.accessibilityCustomActions = @[[[NSAccessibilityCustomAction alloc] initWithName:@"Mở menu" handler:^BOOL{
@@ -389,18 +404,11 @@ static const struct { const char* key; int* var; } kSettingVars[] = {
 }
 
 -(void) onMacroSelected {
-    if (_macroWC == nil) {
-        _macroWC = [[NSStoryboard storyboardWithName:@"Main" bundle:nil] instantiateControllerWithIdentifier:@"MacroWindow"];
-    }
-    if ([_macroWC.window isVisible])
-        return;
-    
-    [_macroWC.window makeKeyAndOrderFront:nil];
-    [_macroWC.window setLevel:NSFloatingWindowLevel];
+    [ControlPanel showWithTab:1];
 }
 
 -(void) onAboutSelected {
-    [ControlPanel showAbout];
+    [ControlPanel showWithTab:3];
 }
 
 #pragma mark -Short key event
