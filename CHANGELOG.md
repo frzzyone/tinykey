@@ -1,5 +1,9 @@
 # Tinykey Change Log
 
+##### Tinykey 2.1.1
+- Sửa lỗi của 2.1.0 trên Dvorak và các layout khác QWERTY: dấu câu bị hiểu thành chữ cái nằm ở vị trí đó trên QWERTY (Dvorak `a,` thành `ă`, `e.` thành `ê`).
+- Sửa trên AZERTY, QWERTZ và các layout châu Âu (Telex): `$`, `^`, `ü`… không còn bị hiểu thành phím ư/ơ; `'` và `(` ngắt từ và kích hoạt gõ tắt như trên QWERTY.
+
 ##### Tinykey 2.1.0
 Bản đầu tiên của Tinykey, tiếp nối OpenKey 2.0.5 của Mai Vũ Tuyên.
 - Tên mới Tinykey (bundle ID mới); lần chạy đầu tự nhập cấu hình, gõ tắt và chế độ theo ứng dụng từ OpenKey.

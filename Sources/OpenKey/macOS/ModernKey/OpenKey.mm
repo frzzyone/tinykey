@@ -23,25 +23,6 @@
 #define EMPTY_HOTKEY 0xFE0000FE
 #define LOAD_DATA(VAR, KEY) VAR = (int)[[NSUserDefaults standardUserDefaults] integerForKey:@#KEY]
 
-// Ignore code for Modifier keys and numpad
-// Reference: https://eastmanreference.com/complete-list-of-applescript-key-codes
-NSDictionary *keyStringToKeyCodeMap = @{
-    // Characters from number row
-    @"`": @50, @"~": @50, @"1": @18, @"!": @18, @"2": @19, @"@": @19, @"3": @20, @"#": @20, @"4": @21, @"$": @21,
-    @"5": @23, @"%": @23, @"6": @22, @"^": @22, @"7": @26, @"&": @26, @"8": @28, @"*": @28, @"9": @25, @"(": @25,
-    @"0": @29, @")": @29, @"-": @27, @"_": @27, @"=": @24, @"+": @24,
-    // Characters from first keyboard row
-    @"q": @12, @"w": @13, @"e": @14, @"r": @15, @"t": @17, @"y": @16, @"u": @32, @"i": @34, @"o": @31, @"p": @35,
-    @"[": @33, @"{": @33, @"]": @30, @"}": @30, @"\\": @42, @"|": @42,
-    // Characters from second keyboard row
-    @"a": @0, @"s": @1, @"d": @2, @"f": @3, @"g": @5, @"h": @4, @"j": @38, @"k": @40, @"l": @37,
-    @";": @41, @":": @41, @"'": @39, @"\"": @39,
-    // Characters from second third row
-    @"z": @6, @"x": @7, @"c": @8, @"v": @9, @"b": @11, @"n": @45, @"m": @46,
-    @",": @43, @"<": @43, @".": @47, @">": @47, @"/": @44, @"?": @44
-};
-
-
 extern AppDelegate* appDelegate;
 extern int vSendKeyStepByStep;
 extern "C" CFMachPortRef eventTap;
@@ -62,6 +43,7 @@ extern "C" {
     UniChar _newChar;
     CGEventRef _newEventDown, _newEventUp;
     CGKeyCode _keycode;    // layout-compatible (what the engine sees)
+    bool _keyShifted;      // Shift as the engine sees it: "$" is Shift+4 even where it needs no Shift
     CGKeyCode _rawKeycode; // physical key: hotkey matching and re-posting
     CGEventFlags _flag, _lastFlag = 0, _privateFlag;
     CGEventTapProxy _proxy;
@@ -318,7 +300,7 @@ extern "C" {
         if (!_willContinuteSending && (pData->code == vRestore || pData->code == vRestoreAndStartNewSession)) { //if is restore
             if (keyCodeToCharacter(_keycode) != 0) {
                 _newCharSize++;
-                _newCharString[_j++] = keyCodeToCharacter(_keycode | ((_flag & kCGEventFlagMaskAlphaShift) || (_flag & kCGEventFlagMaskShift) ? CAPS_MASK : 0));
+                _newCharString[_j++] = keyCodeToCharacter(_keycode | ((_flag & kCGEventFlagMaskAlphaShift) || _keyShifted ? CAPS_MASK : 0));
             } else {
                 _willSendControlKey = true;
             }
@@ -406,35 +388,12 @@ extern "C" {
         SendKeyCode(_rawKeycode | (_flag & kCGEventFlagMaskShift ? CAPS_MASK : 0));
     }
 
-    // TODO: Research API to convert character into CGKeyCode more elegantly!
-    int ConvertKeyStringToKeyCode(NSString *keyString, CGKeyCode fallback) {
-        // Infomation about capitalization (shift/caps) is already included
-        // in the original CGEvent, only find out which position on keyboard a key is pressed
-        NSString *lowercasedKeyString = [keyString lowercaseString];
-        // Only letters, digits and [ ] identify a Telex/VNI key the same way on every layout.
-        // Symbols move between shifted/unshifted positions (UK "#", JIS "@"), so they keep the
-        // physical key instead of turning into a digit, i.e. a VNI tone.
-        static NSCharacterSet* layoutIndependent =
-            [NSCharacterSet characterSetWithCharactersInString:@"abcdefghijklmnopqrstuvwxyz0123456789[]"];
-        if (lowercasedKeyString.length != 1 ||
-            ![layoutIndependent characterIsMember:[lowercasedKeyString characterAtIndex:0]]) {
-            return fallback;
-        }
-        
-        NSNumber *keycode = [keyStringToKeyCodeMap objectForKey:lowercasedKeyString];
-
-        if (keycode) {
-            return [keycode intValue];
-        }
-        return fallback;
-    }
-
-    // If conversion fails, return fallbackKeyCode
-    CGKeyCode ConvertEventToKeyboadLayoutCompatKeyCode(CGEventRef keyEvent, CGKeyCode fallbackKeyCode) {
-        NSEvent *kbLayoutCompatEvent = [NSEvent eventWithCGEvent:keyEvent];
-        NSString *kbLayoutCompatKeyString = kbLayoutCompatEvent.charactersIgnoringModifiers;
-        return ConvertKeyStringToKeyCode(kbLayoutCompatKeyString,
-                                         fallbackKeyCode);
+    // Translate a key press on the current layout to the key + Shift the engine knows (US QWERTY)
+    Uint32 ConvertEventToEngineKey(CGEventRef keyEvent, CGKeyCode physicalKey) {
+        // ignores ⌃⌥⌘ but not Shift; empty for a dead key
+        NSString *chars = [NSEvent eventWithCGEvent:keyEvent].charactersIgnoringModifiers.lowercaseString;
+        return layoutKeyCode(chars.length == 1 ? [chars characterAtIndex:0] : 0,
+                             (CGEventGetFlags(keyEvent) & kCGEventFlagMaskShift) != 0, physicalKey);
     }
 
     /**
@@ -479,8 +438,9 @@ extern "C" {
             _swallowGlobeKey = false;
         
         if (type == kCGEventKeyDown) { // map by produced character: identity on QWERTY, fixes Dvorak/Colemak…
-            // If conversion fail, use current keycode
-           _keycode = ConvertEventToKeyboadLayoutCompatKeyCode(event, _keycode);
+            _tempChar = ConvertEventToEngineKey(event, _rawKeycode);
+            _keycode = _tempChar & CHAR_MASK;
+            _keyShifted = (_tempChar & CAPS_MASK) != 0;
         }
         
         //switch language shortcut
@@ -556,8 +516,8 @@ extern "C" {
             vKeyHandleEvent(vKeyEvent::Keyboard,
                             vKeyEventState::KeyDown,
                             _keycode,
-                            _flag & kCGEventFlagMaskShift ? 1 : (_flag & kCGEventFlagMaskAlphaShift ? 2 : 0),
-                            OTHER_CONTROL_KEY);
+                            _keyShifted ? 1 : (_flag & kCGEventFlagMaskAlphaShift ? 2 : 0),
+                            OTHER_CONTROL_KEY || _keycode == KEY_EMPTY); // unknown character: ends the word
             if (pData->code == vDoNothing) { //do nothing
                 return event;
             } else if (pData->code == vWillProcess || pData->code == vRestore || pData->code == vRestoreAndStartNewSession) { //handle result signal

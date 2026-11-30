@@ -33,4 +33,7 @@ extern map<Uint16, vector<Uint16>> _quickEndConsonant;
 extern map<Uint32, Uint32> _characterMap;
 
 extern Uint16 keyCodeToCharacter(const Uint32& keyCode);
+// Key the engine should see (| CAPS_MASK if shifted) for character `ch` (lowercased, 0 = none) typed
+// on `physicalKey` of the current layout; KEY_EMPTY if it's a character the engine doesn't know.
+extern Uint32 layoutKeyCode(const Uint16& ch, const bool& shift, const Uint16& physicalKey);
 #endif /* Vietnamese_h */

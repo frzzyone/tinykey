@@ -7,6 +7,7 @@
 //
 
 #include "Vietnamese.h"
+#include "Engine.h"
 #include "iostream"
 using namespace std;
 
@@ -510,4 +511,33 @@ Uint16 keyCodeToCharacter(const Uint32& keyCode) {
         return _keyCodeToChar[keyCode];
     }
     return 0;
+}
+
+Uint32 layoutKeyCode(const Uint16& ch, const bool& shift, const Uint16& physicalKey) {
+    const Uint32 shiftMask = shift ? CAPS_MASK : 0;
+    std::map<Uint32, Uint32>::iterator it = _characterMap.find(ch);
+    const bool known = it != _characterMap.end();
+    // Letters and [ ] are Telex keys whatever the layout needs to type them.
+    if (known && ((ch >= 'a' && ch <= 'z') || ch == '[' || ch == ']'))
+        return (it->second & CHAR_MASK) | shiftMask;
+    // Numpad (65...92): digits as before, the rest untouched.
+    if (physicalKey >= 65 && physicalKey <= 92)
+        return (known && ch >= '0' && ch <= '9' ? it->second & CHAR_MASK : physicalKey) | shiftMask;
+    // VNI: the digit row keeps its tones unshifted and types literally with Shift, also on AZERTY,
+    // where unshifted is & é " ' (. A digit still goes by its value.
+    // ponytail: so VNI "ma'" on AZERTY is mã and Dvorak-Right "/" acts as 0, as in 2.1.0. If users
+    // of those layouts report it, drop both vVNI branches: symbols and digits then go by character.
+    if (vInputType == vVNI && ch >= '0' && ch <= '9')
+        return (it->second & CHAR_MASK) | shiftMask;
+    if (vInputType == vVNI && !shift && IS_NUMBER_KEY(physicalKey))
+        return physicalKey;
+    // Symbols and digits: the key *and* Shift that type them on US QWERTY. "@" is always Shift+2,
+    // never a VNI tone; "," is never the letter under it (Dvorak: W).
+    if (known && ch != ' ')
+        return it->second;
+    // A character US QWERTY doesn't have (é, ü, £) or a dead key: not the Telex key underneath.
+    // 10 is the extra key of ISO keyboards.
+    if (ch != ' ' && physicalKey != KEY_SPACE && (physicalKey == 10 || keyCodeToCharacter(physicalKey) != 0))
+        return KEY_EMPTY;
+    return physicalKey | shiftMask;
 }
