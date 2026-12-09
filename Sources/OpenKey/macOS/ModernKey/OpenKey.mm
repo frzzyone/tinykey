@@ -35,6 +35,8 @@ extern "C" {
                              ];
     
     NSArray* _recommendWorkaroundDisabledApp = @[@"com.apple.Spotlight"];
+    // Safari drops the replacement text when the empty character is sent first
+    NSArray* _noEmptyCharApp = @[@"com.apple.Safari"];
     
     CGEventSourceRef myEventSource = NULL;
     vKeyHookState* pData;
@@ -127,7 +129,7 @@ extern "C" {
     BOOL shouldUseRecommendWorkaround(NSString* topApp, BOOL spotlightVisible) {
         if (spotlightVisible) return false;
         if (topApp == nil) return true;
-        return ![_recommendWorkaroundDisabledApp containsObject:topApp];
+        return ![_recommendWorkaroundDisabledApp containsObject:topApp] && ![_noEmptyCharApp containsObject:topApp];
     }
 
     BOOL shouldUseSelectionReplacement(NSString* topApp, BOOL spotlightVisible) {

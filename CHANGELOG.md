@@ -1,5 +1,8 @@
 # Tinykey Change Log
 
+##### Tinykey 2.1.2
+- Sửa lỗi mất dấu khi gõ trong Safari: không gửi ký tự trống trước khi xoá lùi.
+
 ##### Tinykey 2.1.1
 - Sửa lỗi của 2.1.0 trên Dvorak và các layout khác QWERTY: dấu câu bị hiểu thành chữ cái nằm ở vị trí đó trên QWERTY (Dvorak `a,` thành `ă`, `e.` thành `ê`).
 - Sửa trên AZERTY, QWERTZ và các layout châu Âu (Telex): `$`, `^`, `ü`… không còn bị hiểu thành phím ư/ơ; `'` và `(` ngắt từ và kích hoạt gõ tắt như trên QWERTY.
