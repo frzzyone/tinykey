@@ -85,6 +85,11 @@ int main() {
     reset(); type('a', false, KEY_A); type(',', false, KEY_W); assert(p->code == vDoNothing);     // Dvorak a,
     reset(); type('a', false, KEY_A); type('w', false, KEY_COMMA); assert(p->code == vWillProcess); // Dvorak aw
     vInputType = vTelex;
+    reset(); type('a', false, KEY_A);
+    assert(p->code == vDoNothing);
+    type('a', false, KEY_A);
+    assert(p->code == vWillProcess && p->backspaceCount == 1 && p->newCharCount == 1);
+    assert((p->charData[0] & CHAR_CODE_MASK) && (Uint16)p->charData[0] == u'â');
     reset(); type('t', false, KEY_T); type('$', false, KEY_RIGHT_BRACKET); assert(p->code == vDoNothing); // not ư
     reset(); type('t', false, KEY_T); type(0xFC, false, KEY_LEFT_BRACKET); assert(p->code == vDoNothing); // not ơ
     reset(); type('l', false, KEY_L); type('\'', false, KEY_4); type('a', false, KEY_Q); type('s', false, KEY_S);
