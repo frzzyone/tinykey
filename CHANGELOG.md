@@ -1,5 +1,8 @@
 # Tinykey Change Log
 
+##### Tinykey 2.1.3
+- Biểu tượng ứng dụng mới: phím đỏ với chữ V.
+
 ##### Tinykey 2.1.2
 - Sửa lỗi mất dấu khi gõ trong Safari: không gửi ký tự trống trước khi xoá lùi.
 
