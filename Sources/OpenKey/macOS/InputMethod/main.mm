@@ -67,8 +67,20 @@ static BOOL isOn(id source) {
     return CFBooleanGetValue((CFBooleanRef)TISGetInputSourceProperty((__bridge TISInputSourceRef)source, kTISPropertyInputSourceIsEnabled));
 }
 
-// Tells macOS about the app. The first time, turns on only the typing style used in 2.x; never selects it.
+// Each sandboxed app keeps its own list of input methods and never notices a new one, even after a restart.
+// Without that file it makes a new list, running apps as soon as they hear about the registration below.
+static void clearInputLists(NSString* caches) {
+    NSFileManager* fm = NSFileManager.defaultManager;
+    for (NSString* app in [fm contentsOfDirectoryAtPath:caches error:nil])
+        for (NSString* name in @[@"com.apple.IntlDataCache.le", @"com.apple.IntlDataCache.le.kbdx"])
+            [fm removeItemAtPath:[NSString pathWithComponents:@[caches, app, name]] error:nil];
+}
+
+// Tells macOS about the app. The first time, asks for only the typing style used in 2.x; never selects it.
+// Turning a style on makes System Settings ask the user, so it can still be off when this returns.
 static int registerSource() {
+    char caches[PATH_MAX];
+    if (confstr(_CS_DARWIN_USER_CACHE_DIR, caches, sizeof caches)) clearInputLists(@(caches));
     const OSStatus status = TISRegisterInputSource((__bridge CFURLRef)NSBundle.mainBundle.bundleURL);
     NSString* bundle = NSBundle.mainBundle.bundleIdentifier;
     NSArray* (^list)() = ^{ return (NSArray*)CFBridgingRelease(TISCreateInputSourceList((__bridge CFDictionaryRef)@{(__bridge id)kTISPropertyBundleID: bundle}, true)); };
