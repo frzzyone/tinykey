@@ -8,6 +8,7 @@
 #import <InputMethodKit/InputMethodKit.h>
 #include "Engine.h"
 #include <string>
+#include <deque>
 
 // settings the engine expects the app to define
 int vLanguage = 1, vInputType = 0, vCodeTable = 0, vCheckSpelling = 1, vUseModernOrthography = 0,
@@ -38,6 +39,14 @@ enum Mode { Unknown, Direct, Marked };
 static Mode mode = Unknown;
 static std::u16string tail;
 static NSInteger caret = -1; // where we expect the caret (direct mode); -1 = not known yet
+
+// Electron and other multi-process apps answer with their text as it was a few keys ago. Keep the
+// states we just left, to tell "running late" from "the caret moved".
+struct Past { NSInteger caret; std::u16string tail; NSTimeInterval left; };
+static std::deque<Past> past;
+static NSTimeInterval now() { return NSProcessInfo.processInfo.systemUptime; }
+static void leaveState() { past.push_front({caret, tail, now()}); if (past.size() > 12) past.pop_back(); }
+
 static NSString* why;        // last refusal, numbers only: never typed text
 
 static NSString* str(const std::u16string& s) { return [NSString stringWithCharacters:(const unichar*)s.data() length:s.size()]; }
@@ -45,6 +54,7 @@ static NSString* str(const std::u16string& s) { return [NSString stringWithChara
 static void resetTyping() {
     vKeyHandleEvent(vKeyEvent::Mouse, vKeyEventState::MouseDown, 0);
     tail.clear();
+    past.clear();
     caret = -1;
     mode = Unknown;
 }
@@ -66,27 +76,45 @@ static unichar decode(Uint32 c) {
     return (c & PURE_CHARACTER_MASK) || (c & CHAR_CODE_MASK) ? (unichar)c : keyCodeToCharacter(c);
 }
 
-// Replace the last `del` characters before the caret. NO = the document isn't what we think it is.
+static BOOL textBefore(id client, NSUInteger at, const std::u16string& want) {
+    if (want.empty()) return YES;
+    if (at < want.size()) return NO;
+    return [[client attributedSubstringFromRange:NSMakeRange(at - want.size(), want.size())].string isEqualToString:str(want)];
+}
+static std::u16string last(const std::u16string& s, size_t n) { return s.substr(s.size() - MIN(n, s.size())); }
+
+// Where the caret really is, given what the app reports; -1 = the document isn't what we think it is.
+static NSInteger trueCaret(id client, NSRange sel, size_t del, BOOL* late) {
+    *late = NO;
+    const BOOL matches = textBefore(client, sel.location, last(tail, del));
+    if (matches && (caret < 0 || caret == (NSInteger)sel.location)) return sel.location;
+    for (const Past& p : past) {
+        if (now() - p.left > 0.5) break;
+        const NSInteger off = p.caret < 0 ? 0 : (NSInteger)sel.location - p.caret;
+        // an empty state proves nothing by its text, so it must be at the exact position
+        if (p.caret < 0 || caret < 0 || (p.tail.empty() && off != 0) || !textBefore(client, sel.location, last(p.tail, 8))) continue;
+        *late = YES;
+        return caret + off;
+    }
+    return matches ? (NSInteger)sel.location : -1;
+}
+
+// Replace the last `del` characters before the caret. NO = refuse, see `why`.
 static BOOL replaceDirect(id client, size_t del, const std::u16string& ins) {
-    NSRange sel = [client selectedRange];
-    // drift < 0: the app hasn't caught up with the last key; > 0: it added text or the caret moved
-    const NSInteger drift = caret < 0 || sel.location == NSNotFound ? 0 : (NSInteger)sel.location - caret;
-    if (sel.location == NSNotFound || sel.location < del || tail.size() < del) {
-        why = [NSString stringWithFormat:@"range drift=%ld", (long)drift];
+    const NSRange sel = [client selectedRange];
+    BOOL late = NO;
+    const NSInteger at = sel.location == NSNotFound || tail.size() < del ? -1 : trueCaret(client, sel, del, &late);
+    if (at < (NSInteger)del) {
+        why = [NSString stringWithFormat:@"drift=%ld selected=%lu", caret < 0 || sel.location == NSNotFound ? 0L : (long)sel.location - (long)caret, (unsigned long)sel.length];
         return NO;
     }
-    if (del > 0) {
-        NSString* before = [client attributedSubstringFromRange:NSMakeRange(sel.location - del, del)].string;
-        if (![before isEqualToString:str(tail.substr(tail.size() - del))]) {
-            why = [NSString stringWithFormat:@"text drift=%ld read=%ld selected=%lu", (long)drift, before ? (long)before.length : -1L, (unsigned long)sel.length];
-            return NO;
-        }
-    }
+    if (late) note(client, @"late");
     // a selection after the caret is inline autocomplete: typing replaces it, so do the same
-    [client insertText:str(ins) replacementRange:NSMakeRange(sel.location - del, del + sel.length)];
+    [client insertText:str(ins) replacementRange:NSMakeRange(at - del, del + (late ? 0 : sel.length))];
+    leaveState();
     tail.erase(tail.size() - del);
     tail += ins;
-    caret = sel.location - del + ins.size();
+    caret = at - del + ins.size();
     return YES;
 }
 
@@ -123,8 +151,9 @@ static BOOL handleKey(NSEvent* event, id client) {
     if (result == vDoNothing) {
         if (mode == Direct) {
             if (caret < 0) { NSRange sel = [client selectedRange]; if (sel.location != NSNotFound) caret = sel.location; }
+            leaveState();
             if (isDelete) { if (!tail.empty()) tail.pop_back(); if (caret > 0) caret--; }
-            else if (typed.empty()) { tail.clear(); caret = -1; } // arrows, Return, Tab…
+            else if (typed.empty()) { tail.clear(); past.clear(); caret = -1; } // arrows, Return, Tab…
             else { tail += typed; if (caret >= 0) caret++; }
             if (tail.size() > 512) tail.erase(0, 256);
             return NO; // the app types the key itself
@@ -200,16 +229,22 @@ static BOOL handleKey(NSEvent* event, id client) {
 @property NSMutableString* text;
 @property NSRange sel, marked;
 @property BOOL access;
+@property NSUInteger lag; // reads answer with the state this many edits ago
+@property NSMutableArray* past;
 @end
 @implementation FakeClient
-- (instancetype)init { self = [super init]; _text = [NSMutableString new]; _marked = NSMakeRange(NSNotFound, 0); _access = YES; return self; }
+- (instancetype)init { self = [super init]; _text = [NSMutableString new]; _marked = NSMakeRange(NSNotFound, 0); _access = YES; _past = [NSMutableArray new]; return self; }
+- (NSArray*)seen { return _past.count == 0 || _lag == 0 ? @[_text, @(_sel.location), @(_sel.length)] : _past[_past.count > _lag ? _past.count - _lag : 0]; }
+- (void)remember { [_past addObject:@[_text.copy, @(_sel.location), @(_sel.length)]]; }
 - (NSString*)bundleIdentifier { return @"fake"; }
 - (BOOL)supportsProperty:(TSMDocumentPropertyTag)p { return _access; }
-- (NSRange)selectedRange { return _sel; }
+- (NSRange)selectedRange { NSArray* s = self.seen; return NSMakeRange([s[1] unsignedIntegerValue], [s[2] unsignedIntegerValue]); }
 - (NSAttributedString*)attributedSubstringFromRange:(NSRange)r {
-    return NSMaxRange(r) <= _text.length ? [[NSAttributedString alloc] initWithString:[_text substringWithRange:r]] : nil;
+    NSString* t = self.seen[0];
+    return NSMaxRange(r) <= t.length ? [[NSAttributedString alloc] initWithString:[t substringWithRange:r]] : nil;
 }
 - (void)insertText:(id)s replacementRange:(NSRange)r {
+    [self remember];
     if (!_access || r.location == NSNotFound) r = _marked.location != NSNotFound ? _marked : _sel; // like a real app without document access
     [_text replaceCharactersInRange:r withString:s];
     _sel = NSMakeRange(r.location + [s length], 0);
@@ -234,7 +269,7 @@ static BOOL handleKey(NSEvent* event, id client) {
         if (handleKey(e, self)) continue;
         if (ch != '<') [self insertText:c replacementRange:NSMakeRange(NSNotFound, 0)];
         else if (_sel.length) [self insertText:@"" replacementRange:_sel];
-        else if (_sel.location) { [_text deleteCharactersInRange:NSMakeRange(_sel.location - 1, 1)]; _sel.location--; }
+        else if (_sel.location) { [self remember]; [_text deleteCharactersInRange:NSMakeRange(_sel.location - 1, 1)]; _sel.location--; }
     }
 }
 @end
@@ -268,6 +303,15 @@ static int selfCheck() {
     k = [FakeClient new];
     [k type:@"vie"]; [k.text appendString:@"w.com"]; k.sel = NSMakeRange(3, 5); [k type:@"e"];
     expect(@"autocomplete", k.text, @"viê");
+    // fast typing into an app that reports its text late (Electron)
+    for (NSUInteger lag = 0; lag <= 3; lag++)
+        for (NSArray* c in @[@[@"thiss ", @"this "], @[@"tieengs vieejt ", @"tiếng việt "], @[@"nguwowif ", @"người "], @[@"hoaf<<oas ", @"hóa "]]) {
+            resetTyping();
+            FakeClient* late = [FakeClient new];
+            late.lag = lag;
+            [late type:c[0]];
+            expect([NSString stringWithFormat:@"lag %lu %@", (unsigned long)lag, c[0]], late.text, c[1]);
+        }
     puts(bad ? "SpikeCheck FAILED" : "SpikeCheck OK");
     return bad != 0;
 }
