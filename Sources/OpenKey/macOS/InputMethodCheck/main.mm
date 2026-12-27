@@ -42,8 +42,9 @@ void typingLog(id, NSString*) {}
 }
 - (void)type:(NSString*)keys {
     // characters by key code
-    NSString* order = _dvorak ? @"aoeuidx;qjk\0x',.pyf123465]97[80=rg/cl\rnh-ts\\wzbmv\t "
+    NSString* order = _dvorak ? @"aoeudi;qjk\0x',.pfy123465]97[80=rg/cl\rnh-ts\\wzbmv\t "
                               : @"asdfhgzxcv\0bqweryt123465=97-80]ou[ip\rlj'k;\\,/nm.\t ";
+    NSAssert(order.length == 50 && [order characterAtIndex:kVK_Space] == ' ' && [order characterAtIndex:kVK_Tab] == '\t', @"key table");
     for (NSUInteger i = 0; i < keys.length; i++) {
         NSString* c = [keys substringWithRange:NSMakeRange(i, 1)];
         BOOL shift = ![c.lowercaseString isEqualToString:c];
@@ -111,7 +112,7 @@ int main() {
     // each typing style, on QWERTY and on Dvorak
     for (NSNumber* dvorak in @[@NO, @YES])
         for (NSNumber* access in @[@YES, @NO])
-            for (NSArray* c in @[@[@(vTelex), @"tieengs vieejt wng ", @"tiếng việt ưng "], @[@(vVNI), @"tie61ng vie65t d9a81k 12 ", @"tiếng việt đắk 12 "],
+            for (NSArray* c in @[@[@(vTelex), @"tieengs vieejt wng a, a. ", @"tiếng việt ưng a, a. "], @[@(vVNI), @"tie61ng vie65t d9a81k 12 ", @"tiếng việt đắk 12 "],
                                  @[@(vSimpleTelex1), @"tieengs vieejt ddawsk nguwowif w [ ", @"tiếng việt đắk người w [ "],
                                  @[@(vSimpleTelex2), @"tieengs vieejt ddawsk nguwowif [ ", @"tiếng việt đắk người [ "]]) {
                 FakeClient* f = [FakeClient new];
@@ -120,6 +121,13 @@ int main() {
                 [f type:c[1]];
                 expect([NSString stringWithFormat:@"style %@ dvorak %@ access %@", c[0], dvorak, access], f.text, c[2]);
             }
+    // the difference to look for when testing by hand
+    for (NSArray* c in @[@[@(vTelex), @"ư "], @[@(vSimpleTelex1), @"w "]]) {
+        FakeClient* f = [FakeClient new];
+        typingSetStyle([c[0] intValue]);
+        [f type:@"w "];
+        expect([NSString stringWithFormat:@"w in style %@", c[0]], f.text, c[1]);
+    }
     typingSetStyle(vTelex);
 
     // two fields: the old one's late goodbye must not disturb the new one, and no typed text is lost

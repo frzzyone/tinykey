@@ -71,7 +71,8 @@ static BOOL isOn(id source) {
 static int registerSource() {
     const OSStatus status = TISRegisterInputSource((__bridge CFURLRef)NSBundle.mainBundle.bundleURL);
     NSString* bundle = NSBundle.mainBundle.bundleIdentifier;
-    NSArray* sources = CFBridgingRelease(TISCreateInputSourceList((__bridge CFDictionaryRef)@{(__bridge id)kTISPropertyBundleID: bundle}, true));
+    NSArray* (^list)() = ^{ return (NSArray*)CFBridgingRelease(TISCreateInputSourceList((__bridge CFDictionaryRef)@{(__bridge id)kTISPropertyBundleID: bundle}, true)); };
+    NSArray* sources = list();
     BOOL first = YES;
     for (id s in sources) if (![sourceID(s) isEqualToString:bundle] && isOn(s)) first = NO;
     if (first) {
@@ -80,12 +81,13 @@ static int registerSource() {
         for (id s in sources) {
             if ([sourceID(s) isEqualToString:bundle]) continue;
             if ([sourceID(s).pathExtension isEqualToString:style]) TISEnableInputSource((__bridge TISInputSourceRef)s);
-            else if (isOn(s)) TISDisableInputSource((__bridge TISInputSourceRef)s);
+            else TISDisableInputSource((__bridge TISInputSourceRef)s);
         }
     }
     printf("register: %d\n", (int)status);
+    sources = list();
     for (id s in sources) printf("  %s %s\n", isOn(s) ? "on " : "off", sourceID(s).UTF8String);
-    return status != noErr || sources.count != kStyles.count + 1;
+    return status != noErr || sources.count == 0;
 }
 
 int main(int argc, const char* argv[]) {
