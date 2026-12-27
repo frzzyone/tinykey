@@ -1,5 +1,5 @@
 # When a release is published, point the Homebrew cask in frzzyone/homebrew-tap at its Tinykey.zip.
-# Needs the HOMEBREW_TAP_TOKEN secret (fine-grained token, contents:write on frzzyone/homebrew-tap).
+# Needs the TAP_TOKEN secret (fine-grained token, contents:write on frzzyone/homebrew-tap).
 
 name: Update Homebrew tap
 
@@ -25,7 +25,7 @@ jobs:
 
       - name: Update cask
         env:
-          TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+          TAP_TOKEN: ${{ secrets.TAP_TOKEN }}
         run: |
           git clone "https://x-access-token:$TAP_TOKEN@github.com/frzzyone/homebrew-tap.git" tap
           mkdir -p tap/Casks
