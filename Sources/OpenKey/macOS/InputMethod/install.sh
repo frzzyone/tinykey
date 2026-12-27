@@ -16,8 +16,5 @@ APP="$BUILD/DerivedData/Build/Products/Release/Tinykey3.app"
 codesign --verify --strict "$APP"
 echo "Built $APP"
 if [ "${1:-}" = install ]; then
-  DEST="$HOME/Library/Input Methods/Tinykey3.app"
-  pkill -x Tinykey3 || true
-  rm -rf "$DEST" && ditto "$APP" "$DEST"
-  "$DEST/Contents/MacOS/Tinykey3" --register
+  "$APP/Contents/MacOS/Tinykey3" --install
 fi

@@ -12,6 +12,7 @@ permissions:
 
 jobs:
   cask:
+    if: ${{ !github.event.release.prerelease }}   # betas are not for Homebrew users
     runs-on: ubuntu-latest
     steps:
       - name: Download release zip
