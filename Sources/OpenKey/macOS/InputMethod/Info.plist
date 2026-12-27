@@ -68,6 +68,11 @@
 				<string>smRoman</string>
 				<key>tsInputModeMenuIconFileKey</key>
 				<string>Status.png</string>
+				<key>TISIconLabels</key>
+				<dict>
+					<key>Primary</key>
+					<string>V</string>
+				</dict>
 			</dict>
 			<key>io.github.frzzyone.inputmethod.tinykey.vni</key>
 			<dict>
@@ -89,6 +94,11 @@
 				<string>smRoman</string>
 				<key>tsInputModeMenuIconFileKey</key>
 				<string>Status.png</string>
+				<key>TISIconLabels</key>
+				<dict>
+					<key>Primary</key>
+					<string>V</string>
+				</dict>
 			</dict>
 			<key>io.github.frzzyone.inputmethod.tinykey.simpletelex1</key>
 			<dict>
@@ -110,6 +120,11 @@
 				<string>smRoman</string>
 				<key>tsInputModeMenuIconFileKey</key>
 				<string>Status.png</string>
+				<key>TISIconLabels</key>
+				<dict>
+					<key>Primary</key>
+					<string>V</string>
+				</dict>
 			</dict>
 			<key>io.github.frzzyone.inputmethod.tinykey.simpletelex2</key>
 			<dict>
@@ -131,6 +146,11 @@
 				<string>smRoman</string>
 				<key>tsInputModeMenuIconFileKey</key>
 				<string>Status.png</string>
+				<key>TISIconLabels</key>
+				<dict>
+					<key>Primary</key>
+					<string>V</string>
+				</dict>
 			</dict>
 		</dict>
 		<key>tsVisibleInputModeOrderedArrayKey</key>
