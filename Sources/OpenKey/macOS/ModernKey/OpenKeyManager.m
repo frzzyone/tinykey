@@ -51,8 +51,9 @@ static CFRunLoopSourceRef runLoopSource;
                  (1 << kCGEventLeftMouseDragged) |
                  (1 << kCGEventRightMouseDragged));
     
+    // Let upstream monitors see the original input before TinyKey replaces it.
     eventTap = CGEventTapCreate(kCGSessionEventTap,
-                                kCGHeadInsertEventTap,
+                                kCGTailAppendEventTap,
                                 0,
                                 eventMask,
                                 OpenKeyCallback,
