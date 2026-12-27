@@ -4,8 +4,6 @@
 #import <Carbon/Carbon.h>
 #include "Engine.h"
 
-void typingLog(id, NSString*) {}
-
 @interface FakeClient : NSObject
 @property NSMutableString* text;
 @property NSRange sel, marked;

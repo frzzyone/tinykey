@@ -31,7 +31,6 @@ static std::deque<Past> past;
 static NSTimeInterval now() { return NSProcessInfo.processInfo.systemUptime; }
 static void leaveState() { past.push_front({caret, tail, now()}); if (past.size() > 12) past.pop_back(); }
 
-static NSString* why;        // last refusal, numbers only: never typed text
 
 static NSString* str(const std::u16string& s) { return [NSString stringWithCharacters:(const unichar*)s.data() length:s.size()]; }
 
@@ -86,20 +85,12 @@ static NSInteger trueCaret(id client, NSRange sel, size_t del, BOOL* late) {
     return matches ? (NSInteger)sel.location : -1;
 }
 
-// Replace the last `del` characters before the caret. NO = refuse, see `why`.
+// Replace the last `del` characters before the caret. NO = refuse.
 static BOOL replaceDirect(id client, size_t del, const std::u16string& ins) {
     const NSRange sel = [client selectedRange];
     BOOL late = NO;
     const NSInteger at = sel.location == NSNotFound || tail.size() < del ? -1 : trueCaret(client, sel, del, &late);
-    if (at < (NSInteger)del) {
-        why = [NSString stringWithFormat:@"drift=%ld selected=%lu", caret < 0 || sel.location == NSNotFound ? 0L : (long)sel.location - (long)caret, (unsigned long)sel.length];
-        if (sel.location != NSNotFound)
-            for (const Past& p : past) // age in ms and how many trailing characters agree
-                for (size_t n = MIN(p.tail.size(), (size_t)8); n > 0; n--)
-                    if (textBefore(client, sel.location, last(p.tail, n))) { why = [why stringByAppendingFormat:@" [%.0fms %zu]", (now() - p.left) * 1000, n]; break; }
-        return NO;
-    }
-    if (late) typingLog(client, @"late");
+    if (at < (NSInteger)del) return NO;
     // a selection after the caret is inline autocomplete: typing replaces it, so do the same
     [client insertText:str(ins) replacementRange:NSMakeRange(at - del, del + (late ? 0 : sel.length))];
     caret = at; // may have been unknown until now
@@ -117,10 +108,7 @@ static BOOL handleKey(NSEvent* event, id client) {
         resetTyping();
         return NO;
     }
-    if (mode == Unknown) {
-        mode = detect(client);
-        typingLog(client, mode == Direct ? @"mode direct" : @"mode marked");
-    }
+    if (mode == Unknown) mode = detect(client);
     NSString* bare = event.charactersIgnoringModifiers.lowercaseString;
     const Uint32 key = layoutKeyCode(bare.length == 1 ? [bare characterAtIndex:0] : 0, (f & NSEventModifierFlagShift) != 0, event.keyCode);
     const Uint16 code = key & CHAR_MASK;
@@ -179,15 +167,13 @@ static BOOL handleKey(NSEvent* event, id client) {
 
     if (mode == Direct) {
         if (!replaceDirect(client, del, ins)) {
-            typingLog(client, [NSString stringWithFormat:@"MISMATCH del=%zu tail=%zu %@", del, tail.size(), why]);
             resetTyping();
             return NO; // type the key as is rather than overwrite unknown text
         }
-        typingLog(client, @"replaced");
         if (passKey) { tail.clear(); caret = -1; }
         return !passKey;
     }
-    if (tail.size() < del) { typingLog(client, @"MISMATCH marked"); commitMarked(client); resetTyping(); return NO; }
+    if (tail.size() < del) { commitMarked(client); resetTyping(); return NO; }
     tail.erase(tail.size() - del);
     tail += ins;
     if (result == vWillProcess || result == vRestore) {

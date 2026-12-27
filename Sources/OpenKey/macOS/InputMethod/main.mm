@@ -24,20 +24,6 @@ static void loadSettings() {
     initMacroMap((const Byte*)macros.bytes, (int)macros.length);
 }
 
-// ponytail: a plain file for testing 3.0, since Tinykey 2.x can type the same text; remove before the beta.
-void typingLog(id client, NSString* what) {
-    static NSFileHandle* file;
-    if (!file) {
-        NSString* path = [NSHomeDirectory() stringByAppendingPathComponent:@"Library/Logs/Tinykey3.log"];
-        if (![NSFileManager.defaultManager fileExistsAtPath:path])
-            [NSFileManager.defaultManager createFileAtPath:path contents:nil attributes:@{NSFilePosixPermissions: @0600}];
-        file = [NSFileHandle fileHandleForWritingAtPath:path];
-        [file seekToEndOfFile];
-    }
-    NSString* line = [NSString stringWithFormat:@"%@ %@ %@\n", NSDate.date, [client bundleIdentifier] ?: @"-", what];
-    [file writeData:[line dataUsingEncoding:NSUTF8StringEncoding]];
-}
-
 @interface TinykeyController : IMKInputController
 @end
 @implementation TinykeyController
@@ -53,7 +39,6 @@ void typingLog(id client, NSString* what) {
 - (void)setValue:(id)value forTag:(long)tag client:(id)sender {
     if (tag == kTextServiceInputModePropertyTag && [value isKindOfClass:NSString.class]) {
         const NSUInteger style = [kStyles indexOfObject:[value pathExtension]];
-        typingLog(sender, [@"style " stringByAppendingString:[value pathExtension]]);
         if (style != NSNotFound) typingSetStyle((int)style);
     }
     [super setValue:value forTag:tag client:sender];
@@ -161,7 +146,6 @@ int main(int argc, const char* argv[]) {
         static IMKServer* server;
         server = [[IMKServer alloc] initWithName:NSBundle.mainBundle.infoDictionary[@"InputMethodConnectionName"]
                                 bundleIdentifier:NSBundle.mainBundle.bundleIdentifier];
-        typingLog(nil, server ? @"server started" : @"SERVER FAILED");
         [NSApp run];
     }
 }
