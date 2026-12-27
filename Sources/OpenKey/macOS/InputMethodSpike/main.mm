@@ -37,12 +37,15 @@ static void note(id client, NSString* what) {
 enum Mode { Unknown, Direct, Marked };
 static Mode mode = Unknown;
 static std::u16string tail;
+static NSInteger caret = -1; // where we expect the caret (direct mode); -1 = not known yet
+static NSString* why;        // last refusal, numbers only: never typed text
 
 static NSString* str(const std::u16string& s) { return [NSString stringWithCharacters:(const unichar*)s.data() length:s.size()]; }
 
 static void resetTyping() {
     vKeyHandleEvent(vKeyEvent::Mouse, vKeyEventState::MouseDown, 0);
     tail.clear();
+    caret = -1;
     mode = Unknown;
 }
 
@@ -66,15 +69,24 @@ static unichar decode(Uint32 c) {
 // Replace the last `del` characters before the caret. NO = the document isn't what we think it is.
 static BOOL replaceDirect(id client, size_t del, const std::u16string& ins) {
     NSRange sel = [client selectedRange];
-    if (sel.location == NSNotFound || sel.location < del || tail.size() < del) return NO;
+    // drift < 0: the app hasn't caught up with the last key; > 0: it added text or the caret moved
+    const NSInteger drift = caret < 0 || sel.location == NSNotFound ? 0 : (NSInteger)sel.location - caret;
+    if (sel.location == NSNotFound || sel.location < del || tail.size() < del) {
+        why = [NSString stringWithFormat:@"range drift=%ld", (long)drift];
+        return NO;
+    }
     if (del > 0) {
         NSString* before = [client attributedSubstringFromRange:NSMakeRange(sel.location - del, del)].string;
-        if (![before isEqualToString:str(tail.substr(tail.size() - del))]) return NO;
+        if (![before isEqualToString:str(tail.substr(tail.size() - del))]) {
+            why = [NSString stringWithFormat:@"text drift=%ld read=%ld selected=%lu", (long)drift, before ? (long)before.length : -1L, (unsigned long)sel.length];
+            return NO;
+        }
     }
     // a selection after the caret is inline autocomplete: typing replaces it, so do the same
     [client insertText:str(ins) replacementRange:NSMakeRange(sel.location - del, del + sel.length)];
     tail.erase(tail.size() - del);
     tail += ins;
+    caret = sel.location - del + ins.size();
     return YES;
 }
 
@@ -110,9 +122,10 @@ static BOOL handleKey(NSEvent* event, id client) {
 
     if (result == vDoNothing) {
         if (mode == Direct) {
-            if (isDelete) { if (!tail.empty()) tail.pop_back(); }
-            else if (typed.empty()) tail.clear(); // arrows, Return, Tab…
-            else tail += typed;
+            if (caret < 0) { NSRange sel = [client selectedRange]; if (sel.location != NSNotFound) caret = sel.location; }
+            if (isDelete) { if (!tail.empty()) tail.pop_back(); if (caret > 0) caret--; }
+            else if (typed.empty()) { tail.clear(); caret = -1; } // arrows, Return, Tab…
+            else { tail += typed; if (caret >= 0) caret++; }
             if (tail.size() > 512) tail.erase(0, 256);
             return NO; // the app types the key itself
         }
@@ -145,12 +158,12 @@ static BOOL handleKey(NSEvent* event, id client) {
 
     if (mode == Direct) {
         if (!replaceDirect(client, del, ins)) {
-            note(client, [NSString stringWithFormat:@"MISMATCH del=%zu tail=%zu", del, tail.size()]);
+            note(client, [NSString stringWithFormat:@"MISMATCH del=%zu tail=%zu %@", del, tail.size(), why]);
             resetTyping();
             return NO; // type the key as is rather than overwrite unknown text
         }
         note(client, @"replaced");
-        if (passKey) tail.clear();
+        if (passKey) { tail.clear(); caret = -1; }
         return !passKey;
     }
     if (tail.size() < del) { note(client, @"MISMATCH marked"); commitMarked(client); resetTyping(); return NO; }
@@ -235,7 +248,7 @@ static int selfCheck() {
     for (NSNumber* access in @[@YES, @NO]) {
         NSString* m = access.boolValue ? @"direct" : @"marked";
         NSArray* cases = @[@[@"tieengs vieejt ", @"tiếng việt "], @[@"Ddawsk Lawsk ", @"Đắk Lắk "], @[@"nguwowif, ddi. ", @"người, đi. "],
-                           @[@"ass ", @"as "], @[@"hoaf<< ", @"h "], @[@"toi<<<<<vieet ", @"viêt "], @[@"ko ", @"không "], @[@"a1b2 ", @"a1b2 "]];
+                           @[@"ass ", @"as "], @[@"ddawks ", @"đăks "], @[@"hoaf<< ", @"h "], @[@"toi<<<<<vieet ", @"viêt "], @[@"ko ", @"không "], @[@"a1b2 ", @"a1b2 "]];
         for (NSArray* c in cases) {
             resetTyping();
             FakeClient* k = [FakeClient new];
