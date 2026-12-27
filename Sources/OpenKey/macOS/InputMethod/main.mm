@@ -129,7 +129,7 @@ static BOOL ask(NSString* title, NSString* text, NSArray<NSString*>* buttons) {
 // The user opened the download.
 static int offerInstall() {
     [NSApplication sharedApplication];
-    if (!ask(@"Cài Tinykey 3?", @"Tinykey 3 sẽ được chép vào thư mục Input Methods của bạn. Nếu macOS hỏi, hãy bấm Allow (Cho phép), rồi chọn Tinykey trong menu bàn phím.", @[@"Cài đặt", @"Huỷ"])) return 0;
+    if (!ask(@"Cài Tinykey 3?", @"Tinykey 3 sẽ được chép vào thư mục Input Methods của bạn. Nếu macOS hỏi, hãy bấm Allow (Cho phép), rồi chọn kiểu gõ có biểu tượng V trong menu bàn phím.", @[@"Cài đặt", @"Huỷ"])) return 0;
     if (installSelf()) return 0;
     ask(@"Chưa cài được Tinykey 3", @"Hãy thử mở lại Tinykey 3. Nếu vẫn lỗi, hãy đăng xuất khỏi máy Mac rồi đăng nhập lại và thử lần nữa.", @[@"OK"]);
     return 1;
