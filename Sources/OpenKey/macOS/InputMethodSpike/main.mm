@@ -1,0 +1,304 @@
+// Phase 0 spike for Tinykey 3.0: can InputMethodKit type Vietnamese without underlined text?
+// Uses the shipping engine unchanged. Not a product: no UI, settings are read from Tinykey 2.x.
+//   ./build.sh            build + self-check
+//   ./build.sh install    also copy to ~/Library/Input Methods and register
+// Log (app ids and outcomes, never typed text): ~/Library/Logs/TinykeySpike.log
+#import <Cocoa/Cocoa.h>
+#import <Carbon/Carbon.h>
+#import <InputMethodKit/InputMethodKit.h>
+#include "Engine.h"
+#include <string>
+
+// settings the engine expects the app to define
+int vLanguage = 1, vInputType = 0, vCodeTable = 0, vCheckSpelling = 1, vUseModernOrthography = 0,
+    vQuickTelex = 0, vSwitchKeyStatus = 0, vRestoreIfWrongSpelling = 0, vSendKeyStepByStep = 0,
+    vUseSmartSwitchKey = 0, vUpperCaseFirstChar = 0, vTempOffSpelling = 0, vQuickStartConsonant = 0,
+    vQuickEndConsonant = 0, vOtherLanguage = 0, vTempOffOpenKey = 0;
+
+static vKeyHookState* pData;
+static BOOL quiet = NO; // self-check
+
+static void note(id client, NSString* what) {
+    if (quiet) return;
+    static NSFileHandle* file;
+    if (!file) {
+        NSString* path = [NSHomeDirectory() stringByAppendingPathComponent:@"Library/Logs/TinykeySpike.log"];
+        if (![NSFileManager.defaultManager fileExistsAtPath:path])
+            [NSFileManager.defaultManager createFileAtPath:path contents:nil attributes:@{NSFilePosixPermissions: @0600}];
+        file = [NSFileHandle fileHandleForWritingAtPath:path];
+        [file seekToEndOfFile];
+    }
+    NSString* line = [NSString stringWithFormat:@"%@ %@ %@\n", NSDate.date, [client bundleIdentifier] ?: @"?", what];
+    [file writeData:[line dataUsingEncoding:NSUTF8StringEncoding]];
+}
+
+// One engine for every client, so one typing state. `tail` is what we believe sits before the caret
+// (direct mode) or the word being composed (marked mode).
+enum Mode { Unknown, Direct, Marked };
+static Mode mode = Unknown;
+static std::u16string tail;
+
+static NSString* str(const std::u16string& s) { return [NSString stringWithCharacters:(const unichar*)s.data() length:s.size()]; }
+
+static void resetTyping() {
+    vKeyHandleEvent(vKeyEvent::Mouse, vKeyEventState::MouseDown, 0);
+    tail.clear();
+    mode = Unknown;
+}
+
+static void showMarked(id client) {
+    [client setMarkedText:str(tail) selectionRange:NSMakeRange(tail.size(), 0) replacementRange:NSMakeRange(NSNotFound, NSNotFound)];
+}
+static void commitMarked(id client) {
+    if (mode == Marked && !tail.empty())
+        [client insertText:str(tail) replacementRange:NSMakeRange(NSNotFound, NSNotFound)];
+}
+
+static Mode detect(id client) {
+    if (![client supportsProperty:kTSMDocumentSupportDocumentAccessPropertyTag]) return Marked;
+    return [client selectedRange].location == NSNotFound ? Marked : Direct;
+}
+
+static unichar decode(Uint32 c) {
+    return (c & PURE_CHARACTER_MASK) || (c & CHAR_CODE_MASK) ? (unichar)c : keyCodeToCharacter(c);
+}
+
+// Replace the last `del` characters before the caret. NO = the document isn't what we think it is.
+static BOOL replaceDirect(id client, size_t del, const std::u16string& ins) {
+    NSRange sel = [client selectedRange];
+    if (sel.location == NSNotFound || sel.location < del || tail.size() < del) return NO;
+    if (del > 0) {
+        NSString* before = [client attributedSubstringFromRange:NSMakeRange(sel.location - del, del)].string;
+        if (![before isEqualToString:str(tail.substr(tail.size() - del))]) return NO;
+    }
+    // a selection after the caret is inline autocomplete: typing replaces it, so do the same
+    [client insertText:str(ins) replacementRange:NSMakeRange(sel.location - del, del + sel.length)];
+    tail.erase(tail.size() - del);
+    tail += ins;
+    return YES;
+}
+
+static BOOL handleKey(NSEvent* event, id client) {
+    const NSEventModifierFlags f = event.modifierFlags;
+    if (f & (NSEventModifierFlagCommand | NSEventModifierFlagControl)) { // shortcut, not text
+        commitMarked(client);
+        resetTyping();
+        return NO;
+    }
+    if (mode == Unknown) {
+        mode = detect(client);
+        note(client, mode == Direct ? @"mode direct" : @"mode marked");
+    }
+    NSString* bare = event.charactersIgnoringModifiers.lowercaseString;
+    const Uint32 key = layoutKeyCode(bare.length == 1 ? [bare characterAtIndex:0] : 0, (f & NSEventModifierFlagShift) != 0, event.keyCode);
+    const Uint16 code = key & CHAR_MASK;
+    const bool other = f & (NSEventModifierFlagOption | NSEventModifierFlagFunction | NSEventModifierFlagNumericPad | NSEventModifierFlagHelp);
+    vKeyHandleEvent(vKeyEvent::Keyboard, vKeyEventState::KeyDown, code,
+                    key & CAPS_MASK ? 1 : (f & NSEventModifierFlagCapsLock ? 2 : 0), other || code == KEY_EMPTY);
+
+    const std::u16string typed = [&] { // the text this key types by itself, if any
+        NSString* s = event.characters;
+        std::u16string t;
+        if (s.length == 1) {
+            unichar c = [s characterAtIndex:0];
+            if (c >= 0x20 && c != 0x7F && (c < 0xF700 || c > 0xF8FF)) t = (char16_t)c;
+        }
+        return t;
+    }();
+    const bool isDelete = event.keyCode == kVK_Delete;
+    const Byte result = pData->code;
+
+    if (result == vDoNothing) {
+        if (mode == Direct) {
+            if (isDelete) { if (!tail.empty()) tail.pop_back(); }
+            else if (typed.empty()) tail.clear(); // arrows, Return, Tab…
+            else tail += typed;
+            if (tail.size() > 512) tail.erase(0, 256);
+            return NO; // the app types the key itself
+        }
+        if (isDelete && !tail.empty()) { tail.pop_back(); showMarked(client); return YES; }
+        if (typed.size() == 1 && !other && ((typed[0] >= 'a' && typed[0] <= 'z') || (typed[0] >= 'A' && typed[0] <= 'Z')
+                                            || (vInputType == vVNI && !tail.empty() && typed[0] >= '0' && typed[0] <= '9'))) {
+            tail += typed;
+            showMarked(client);
+            return YES;
+        }
+        commitMarked(client); // word finished
+        resetTyping();
+        return NO;
+    }
+
+    // The engine wants `del` characters replaced by `ins`.
+    size_t del = pData->backspaceCount;
+    std::u16string ins;
+    bool passKey = false;
+    if (result == vReplaceMaro) {
+        for (Uint32 c : pData->macroData) ins += (char16_t)decode(c);
+    } else {
+        for (int i = pData->newCharCount - 1; i >= 0; i--) ins += (char16_t)decode(pData->charData[i]);
+    }
+    if (result != vWillProcess) { // these also type the key that triggered them
+        ins += typed;
+        passKey = typed.empty(); // Return, Tab, arrows
+    }
+    if (result == vRestoreAndStartNewSession) startNewSession();
+
+    if (mode == Direct) {
+        if (!replaceDirect(client, del, ins)) {
+            note(client, [NSString stringWithFormat:@"MISMATCH del=%zu tail=%zu", del, tail.size()]);
+            resetTyping();
+            return NO; // type the key as is rather than overwrite unknown text
+        }
+        note(client, @"replaced");
+        if (passKey) tail.clear();
+        return !passKey;
+    }
+    if (tail.size() < del) { note(client, @"MISMATCH marked"); commitMarked(client); resetTyping(); return NO; }
+    tail.erase(tail.size() - del);
+    tail += ins;
+    if (result == vWillProcess || result == vRestore) {
+        const bool wordEnds = result == vRestore && (code == KEY_SPACE);
+        if (!wordEnds) { showMarked(client); return YES; }
+    }
+    commitMarked(client);
+    resetTyping();
+    return !passKey;
+}
+
+@interface TinykeySpikeController : IMKInputController
+@end
+@implementation TinykeySpikeController
+- (NSUInteger)recognizedEvents:(id)sender {
+    // `defaults write io.github.frzzyone.inputmethod.tinykeyspike Flags -bool YES`: do lone ⌃/⌘ reach us?
+    // Off by default because asking for more than key-downs turns off IMK's own click handling.
+    return NSEventMaskKeyDown | ([NSUserDefaults.standardUserDefaults boolForKey:@"Flags"] ? NSEventMaskFlagsChanged : 0);
+}
+- (BOOL)handleEvent:(NSEvent*)event client:(id)sender {
+    if (event.type == NSEventTypeFlagsChanged) { note(sender, @"flagsChanged received"); return NO; }
+    return event.type == NSEventTypeKeyDown && handleKey(event, sender);
+}
+- (void)activateServer:(id)sender { resetTyping(); }
+- (void)deactivateServer:(id)sender { commitMarked(sender); resetTyping(); }
+- (void)commitComposition:(id)sender { commitMarked(sender); resetTyping(); }
+@end
+
+// ---- self-check: the real engine against a fake text field
+@interface FakeClient : NSObject
+@property NSMutableString* text;
+@property NSRange sel, marked;
+@property BOOL access;
+@end
+@implementation FakeClient
+- (instancetype)init { self = [super init]; _text = [NSMutableString new]; _marked = NSMakeRange(NSNotFound, 0); _access = YES; return self; }
+- (NSString*)bundleIdentifier { return @"fake"; }
+- (BOOL)supportsProperty:(TSMDocumentPropertyTag)p { return _access; }
+- (NSRange)selectedRange { return _sel; }
+- (NSAttributedString*)attributedSubstringFromRange:(NSRange)r {
+    return NSMaxRange(r) <= _text.length ? [[NSAttributedString alloc] initWithString:[_text substringWithRange:r]] : nil;
+}
+- (void)insertText:(id)s replacementRange:(NSRange)r {
+    if (!_access || r.location == NSNotFound) r = _marked.location != NSNotFound ? _marked : _sel; // like a real app without document access
+    [_text replaceCharactersInRange:r withString:s];
+    _sel = NSMakeRange(r.location + [s length], 0);
+    _marked = NSMakeRange(NSNotFound, 0);
+}
+- (void)setMarkedText:(id)s selectionRange:(NSRange)sr replacementRange:(NSRange)r {
+    NSRange at = _marked.location != NSNotFound ? _marked : _sel;
+    [_text replaceCharactersInRange:at withString:s];
+    _marked = [s length] ? NSMakeRange(at.location, [s length]) : NSMakeRange(NSNotFound, 0);
+    _sel = NSMakeRange(at.location + [s length], 0);
+}
+- (void)type:(NSString*)keys {
+    static NSString* const order = @"asdfhgzxcv\0bqweryt123465=97-80]ou[ip\rlj'k;\\,/nm.\t ";
+    for (NSUInteger i = 0; i < keys.length; i++) {
+        NSString* c = [keys substringWithRange:NSMakeRange(i, 1)];
+        BOOL shift = ![c.lowercaseString isEqualToString:c];
+        unichar ch = [c characterAtIndex:0];
+        NSUInteger code = ch == '<' ? kVK_Delete : [order rangeOfString:c.lowercaseString].location;
+        if (ch == '<') c = @"\x7f";
+        NSEvent* e = [NSEvent keyEventWithType:NSEventTypeKeyDown location:NSZeroPoint modifierFlags:shift ? NSEventModifierFlagShift : 0
+            timestamp:0 windowNumber:0 context:nil characters:c charactersIgnoringModifiers:c isARepeat:NO keyCode:code];
+        if (handleKey(e, self)) continue;
+        if (ch != '<') [self insertText:c replacementRange:NSMakeRange(NSNotFound, 0)];
+        else if (_sel.length) [self insertText:@"" replacementRange:_sel];
+        else if (_sel.location) { [_text deleteCharactersInRange:NSMakeRange(_sel.location - 1, 1)]; _sel.location--; }
+    }
+}
+@end
+
+static int selfCheck() {
+    quiet = YES;
+    __block int bad = 0;
+    void (^expect)(NSString*, NSString*, NSString*) = ^(NSString* what, NSString* got, NSString* want) {
+        if (![got isEqualToString:want]) { bad++; printf("FAIL %s: got \"%s\", want \"%s\"\n", what.UTF8String, got.UTF8String, want.UTF8String); }
+    };
+    for (NSNumber* access in @[@YES, @NO]) {
+        NSString* m = access.boolValue ? @"direct" : @"marked";
+        NSArray* cases = @[@[@"tieengs vieejt ", @"tiếng việt "], @[@"Ddawsk Lawsk ", @"Đắk Lắk "], @[@"nguwowif, ddi. ", @"người, đi. "],
+                           @[@"ass ", @"as "], @[@"hoaf<< ", @"h "], @[@"toi<<<<<vieet ", @"viêt "], @[@"ko ", @"không "], @[@"a1b2 ", @"a1b2 "]];
+        for (NSArray* c in cases) {
+            resetTyping();
+            FakeClient* k = [FakeClient new];
+            k.access = access.boolValue;
+            [k type:c[0]];
+            expect([NSString stringWithFormat:@"%@ %@", m, c[0]], k.text, c[1]);
+        }
+    }
+    // the user clicks elsewhere mid-word: never overwrite text we didn't type
+    resetTyping();
+    FakeClient* k = [FakeClient new];
+    [k.text setString:@"xyz "]; k.sel = NSMakeRange(4, 0);
+    [k type:@"tie"]; k.sel = NSMakeRange(2, 0); [k type:@"e"];
+    expect(@"moved caret", k.text, @"xyez tie");
+    // inline autocomplete: the suggestion after the caret is replaced, as if typed over
+    resetTyping();
+    k = [FakeClient new];
+    [k type:@"vie"]; [k.text appendString:@"w.com"]; k.sel = NSMakeRange(3, 5); [k type:@"e"];
+    expect(@"autocomplete", k.text, @"viê");
+    puts(bad ? "SpikeCheck FAILED" : "SpikeCheck OK");
+    return bad != 0;
+}
+
+static void loadSettings() { // Tinykey 2.x's own, read only
+    NSDictionary* d = [NSUserDefaults.standardUserDefaults persistentDomainForName:@"io.github.frzzyone.tinykey"];
+    const struct { NSString* key; int* var; } vars[] = {
+        {@"InputType", &vInputType}, {@"Spelling", &vCheckSpelling}, {@"ModernOrthography", &vUseModernOrthography},
+        {@"QuickTelex", &vQuickTelex}, {@"RestoreIfInvalidWord", &vRestoreIfWrongSpelling}, {@"UpperCaseFirstChar", &vUpperCaseFirstChar},
+        {@"vQuickStartConsonant", &vQuickStartConsonant}, {@"vQuickEndConsonant", &vQuickEndConsonant},
+    };
+    for (auto& v : vars) if (d[v.key]) *v.var = [d[v.key] intValue];
+    NSData* macros = d[@"macroData"];
+    initMacroMap((const Byte*)macros.bytes, (int)macros.length);
+}
+
+static int registerSource() {
+    OSStatus s = TISRegisterInputSource((__bridge CFURLRef)NSBundle.mainBundle.bundleURL);
+    NSArray* list = CFBridgingRelease(TISCreateInputSourceList((__bridge CFDictionaryRef)@{(__bridge id)kTISPropertyBundleID: NSBundle.mainBundle.bundleIdentifier}, true));
+    printf("register: %d, input sources visible to macOS: %lu\n", (int)s, (unsigned long)list.count);
+    for (id src in list) {
+        OSStatus e = TISEnableInputSource((__bridge TISInputSourceRef)src);
+        printf("  %s enable: %d\n", [(__bridge NSString*)TISGetInputSourceProperty((__bridge TISInputSourceRef)src, kTISPropertyInputSourceID) UTF8String], (int)e);
+    }
+    return s != noErr || list.count == 0;
+}
+
+int main(int argc, const char* argv[]) {
+    @autoreleasepool {
+        pData = (vKeyHookState*)vKeyInit();
+        if (argc > 1 && !strcmp(argv[1], "--check")) {
+            initMacroMap(nullptr, 0);
+            addMacro("ko", "không");
+            vSetCheckSpelling();
+            return selfCheck();
+        }
+        if (argc > 1 && !strcmp(argv[1], "--register")) return registerSource();
+        loadSettings();
+        vSetCheckSpelling();
+        [NSApplication sharedApplication];
+        static IMKServer* server;
+        server = [[IMKServer alloc] initWithName:NSBundle.mainBundle.infoDictionary[@"InputMethodConnectionName"]
+                                bundleIdentifier:NSBundle.mainBundle.bundleIdentifier];
+        note(nil, server ? @"server started" : @"SERVER FAILED");
+        [NSApp run];
+    }
+}

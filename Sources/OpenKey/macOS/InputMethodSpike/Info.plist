@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleIdentifier</key><string>io.github.frzzyone.inputmethod.tinykeyspike</string>
+	<key>CFBundleName</key><string>Tinykey 3 Spike</string>
+	<key>CFBundleDisplayName</key><string>Tinykey 3 Spike</string>
+	<key>CFBundleExecutable</key><string>TinykeySpike</string>
+	<key>CFBundlePackageType</key><string>APPL</string>
+	<key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+	<key>CFBundleDevelopmentRegion</key><string>en</string>
+	<key>CFBundleShortVersionString</key><string>3.0</string>
+	<key>CFBundleVersion</key><string>1</string>
+	<key>CFBundleIconFile</key><string>Icon</string>
+	<key>LSMinimumSystemVersion</key><string>13.0</string>
+	<key>LSUIElement</key><true/>
+	<key>NSPrincipalClass</key><string>NSApplication</string>
+	<key>InputMethodConnectionName</key><string>io.github.frzzyone.inputmethod.tinykeyspike_Connection</string>
+	<key>InputMethodServerControllerClass</key><string>TinykeySpikeController</string>
+	<key>tsInputMethodCharacterRepertoireKey</key><array><string>Latn</string></array>
+	<key>tsInputMethodIconFileKey</key><string>Status.png</string>
+	<key>TISInputSourceID</key><string>io.github.frzzyone.inputmethod.tinykeyspike</string>
+	<key>TISIntendedLanguage</key><string>vi</string>
+	<key>ComponentInputModeDict</key>
+	<dict>
+		<key>tsInputModeListKey</key>
+		<dict>
+			<key>io.github.frzzyone.inputmethod.tinykeyspike.vi</key>
+			<dict>
+				<key>TISInputSourceID</key><string>io.github.frzzyone.inputmethod.tinykeyspike.vi</string>
+				<key>TISIntendedLanguage</key><string>vi</string>
+				<key>tsInputModeCharacterRepertoireKey</key><array><string>Latn</string></array>
+				<key>tsInputModeDefaultStateKey</key><true/>
+				<key>tsInputModeIsVisibleKey</key><true/>
+				<key>tsInputModePrimaryInScriptKey</key><true/>
+				<key>tsInputModeScriptKey</key><string>smRoman</string>
+				<key>tsInputModeMenuIconFileKey</key><string>Status.png</string>
+			</dict>
+		</dict>
+		<key>tsVisibleInputModeOrderedArrayKey</key>
+		<array><string>io.github.frzzyone.inputmethod.tinykeyspike.vi</string></array>
+	</dict>
+</dict>
+</plist>
