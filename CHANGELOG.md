@@ -1,5 +1,8 @@
 # Tinykey Change Log
 
+##### Tinykey 2.1.4
+- Sửa lỗi lặp chữ khi gõ trong Spotlight trên macOS 27 (`tiiếng` thay vì `tiếng`).
+
 ##### Tinykey 2.1.3
 - Biểu tượng ứng dụng mới: phím đỏ với chữ V.
 
