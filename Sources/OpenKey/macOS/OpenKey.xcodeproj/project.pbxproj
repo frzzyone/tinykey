@@ -29,6 +29,16 @@
 		23E2E4A02314FD3A006CCC3E /* Vietnamese.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 23E2E49B2314FD3A006CCC3E /* Vietnamese.cpp */; };
 		23F512852336386200397988 /* MJAccessibilityUtils.m in Sources */ = {isa = PBXBuildFile; fileRef = 23F512832336386200397988 /* MJAccessibilityUtils.m */; };
 		A534F32629D8B78100296F25 /* Carbon.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 23874B0F220160A500000BC8 /* Carbon.framework */; };
+		0C0E5A5E0000000000000120 /* Typing.mm in Sources */ = {isa = PBXBuildFile; fileRef = 0C0E5A5E0000000000000104 /* Typing.mm */; };
+		0C0E5A5E0000000000000121 /* main.mm in Sources */ = {isa = PBXBuildFile; fileRef = 0C0E5A5E0000000000000105 /* main.mm */; };
+		0C0E5A5E0000000000000122 /* Engine.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 23E2E49A2314FD3A006CCC3E /* Engine.cpp */; };
+		0C0E5A5E0000000000000123 /* SmartSwitchKey.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 23E2E4982314FD3A006CCC3E /* SmartSwitchKey.cpp */; };
+		0C0E5A5E0000000000000124 /* Vietnamese.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 23E2E49B2314FD3A006CCC3E /* Vietnamese.cpp */; };
+		0C0E5A5E0000000000000125 /* Macro.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 23E2E4952314FD3A006CCC3E /* Macro.cpp */; };
+		0C0E5A5E0000000000000126 /* Icon.icns in Resources */ = {isa = PBXBuildFile; fileRef = 238AF97022042EC600AEFA17 /* Icon.icns */; };
+		0C0E5A5E0000000000000127 /* Status.png in Resources */ = {isa = PBXBuildFile; fileRef = 232DB1E121FAED280049A0B5 /* Status.png */; };
+		0C0E5A5E0000000000000128 /* Status@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 232DB1E221FAED280049A0B5 /* Status@2x.png */; };
+		0C0E5A5E0000000000000129 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 0C0E5A5E0000000000000106 /* InfoPlist.strings */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -71,6 +81,12 @@
 		23E2E49C2314FD3A006CCC3E /* SmartSwitchKey.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = SmartSwitchKey.h; sourceTree = "<group>"; };
 		23F512832336386200397988 /* MJAccessibilityUtils.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = MJAccessibilityUtils.m; sourceTree = "<group>"; };
 		23F512842336386200397988 /* MJAccessibilityUtils.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = MJAccessibilityUtils.h; sourceTree = "<group>"; };
+		0C0E5A5E0000000000000101 /* Tinykey3.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Tinykey3.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		0C0E5A5E0000000000000102 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		0C0E5A5E0000000000000103 /* Typing.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = Typing.h; sourceTree = "<group>"; };
+		0C0E5A5E0000000000000104 /* Typing.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = Typing.mm; sourceTree = "<group>"; };
+		0C0E5A5E0000000000000105 /* main.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = main.mm; sourceTree = "<group>"; };
+		0C0E5A5E0000000000000107 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -84,6 +100,13 @@
 				23851A0121F1C1A400E79A41 /* CoreGraphics.framework in Frameworks */,
 				23851A0021F1BFA300E79A41 /* Cocoa.framework in Frameworks */,
 				238519F821F1BF3C00E79A41 /* Foundation.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		0C0E5A5E0000000000000112 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -107,6 +130,7 @@
 			children = (
 				23E2E4932314FD3A006CCC3E /* engine */,
 				232EDA5621F1B33E0085D362 /* ModernKey */,
+				0C0E5A5E0000000000000117 /* InputMethod */,
 				232EDA5521F1B33E0085D362 /* Products */,
 				238519F121F1B8E200E79A41 /* Frameworks */,
 			);
@@ -116,6 +140,7 @@
 			isa = PBXGroup;
 			children = (
 				232EDA5421F1B33E0085D362 /* OpenKey.app */,
+				0C0E5A5E0000000000000101 /* Tinykey3.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -181,6 +206,18 @@
 			path = ../engine;
 			sourceTree = "<group>";
 		};
+		0C0E5A5E0000000000000117 /* InputMethod */ = {
+			isa = PBXGroup;
+			children = (
+				0C0E5A5E0000000000000103 /* Typing.h */,
+				0C0E5A5E0000000000000104 /* Typing.mm */,
+				0C0E5A5E0000000000000105 /* main.mm */,
+				0C0E5A5E0000000000000102 /* Info.plist */,
+				0C0E5A5E0000000000000106 /* InfoPlist.strings */,
+			);
+			path = InputMethod;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -199,6 +236,23 @@
 			name = OpenKey;
 			productName = ModernKey;
 			productReference = 232EDA5421F1B33E0085D362 /* OpenKey.app */;
+			productType = "com.apple.product-type.application";
+		};
+		0C0E5A5E0000000000000110 /* Tinykey3 */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 0C0E5A5E0000000000000114 /* Build configuration list for PBXNativeTarget "Tinykey3" */;
+			buildPhases = (
+				0C0E5A5E0000000000000111 /* Sources */,
+				0C0E5A5E0000000000000112 /* Frameworks */,
+				0C0E5A5E0000000000000113 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Tinykey3;
+			productName = Tinykey3;
+			productReference = 0C0E5A5E0000000000000101 /* Tinykey3.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
@@ -234,6 +288,7 @@
 			projectRoot = "";
 			targets = (
 				232EDA5321F1B33E0085D362 /* OpenKey */,
+				0C0E5A5E0000000000000110 /* Tinykey3 */,
 			);
 		};
 /* End PBXProject section */
@@ -248,6 +303,17 @@
 				234F70AD21FB50BD00D2F2CA /* StatusEng@2x.png in Resources */,
 				232DB1E621FAED290049A0B5 /* Status@2x.png in Resources */,
 				232DB1E521FAED290049A0B5 /* Status.png in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		0C0E5A5E0000000000000113 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				0C0E5A5E0000000000000126 /* Icon.icns in Resources */,
+				0C0E5A5E0000000000000127 /* Status.png in Resources */,
+				0C0E5A5E0000000000000128 /* Status@2x.png in Resources */,
+				0C0E5A5E0000000000000129 /* InfoPlist.strings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -272,9 +338,30 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		0C0E5A5E0000000000000111 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				0C0E5A5E0000000000000120 /* Typing.mm in Sources */,
+				0C0E5A5E0000000000000121 /* main.mm in Sources */,
+				0C0E5A5E0000000000000122 /* Engine.cpp in Sources */,
+				0C0E5A5E0000000000000123 /* SmartSwitchKey.cpp in Sources */,
+				0C0E5A5E0000000000000124 /* Vietnamese.cpp in Sources */,
+				0C0E5A5E0000000000000125 /* Macro.cpp in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXVariantGroup section */
+		0C0E5A5E0000000000000106 /* InfoPlist.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				0C0E5A5E0000000000000107 /* en */,
+			);
+			name = InfoPlist.strings;
+			sourceTree = "<group>";
+		};
 /* End PBXVariantGroup section */
 
 /* Begin XCBuildConfiguration section */
@@ -455,6 +542,56 @@
 			};
 			name = Release;
 		};
+		0C0E5A5E0000000000000115 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = NO;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = Y9NZ58HM2S;
+				ENABLE_HARDENED_RUNTIME = YES;
+				INFOPLIST_FILE = InputMethod/Info.plist;
+				MARKETING_VERSION = 3.0;
+				OTHER_LDFLAGS = (
+					"-framework",
+					Cocoa,
+					"-framework",
+					Carbon,
+					"-framework",
+					InputMethodKit,
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "io.github.frzzyone.inputmethod.tinykey";
+				PRODUCT_NAME = Tinykey3;
+			};
+			name = Debug;
+		};
+		0C0E5A5E0000000000000116 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = NO;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = Y9NZ58HM2S;
+				ENABLE_HARDENED_RUNTIME = YES;
+				INFOPLIST_FILE = InputMethod/Info.plist;
+				MARKETING_VERSION = 3.0;
+				OTHER_LDFLAGS = (
+					"-framework",
+					Cocoa,
+					"-framework",
+					Carbon,
+					"-framework",
+					InputMethodKit,
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "io.github.frzzyone.inputmethod.tinykey";
+				PRODUCT_NAME = Tinykey3;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -472,6 +609,15 @@
 			buildConfigurations = (
 				232EDA6921F1B33F0085D362 /* Debug */,
 				232EDA6A21F1B33F0085D362 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		0C0E5A5E0000000000000114 /* Build configuration list for PBXNativeTarget "Tinykey3" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				0C0E5A5E0000000000000115 /* Debug */,
+				0C0E5A5E0000000000000116 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

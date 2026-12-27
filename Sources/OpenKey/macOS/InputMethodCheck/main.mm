@@ -12,6 +12,7 @@ void typingLog(id, NSString*) {}
 @property BOOL access;
 @property NSUInteger lag; // reads answer with the state this many edits ago
 @property NSMutableArray* past;
+@property BOOL dvorak;
 @property BOOL nbsp; // stores spaces as U+00A0, like some web editors
 @end
 @implementation FakeClient
@@ -40,7 +41,9 @@ void typingLog(id, NSString*) {}
     _sel = NSMakeRange(at.location + [s length], 0);
 }
 - (void)type:(NSString*)keys {
-    static NSString* const order = @"asdfhgzxcv\0bqweryt123465=97-80]ou[ip\rlj'k;\\,/nm.\t ";
+    // characters by key code
+    NSString* order = _dvorak ? @"aoeuidx;qjk\0x',.pyf123465]97[80=rg/cl\rnh-ts\\wzbmv\t "
+                              : @"asdfhgzxcv\0bqweryt123465=97-80]ou[ip\rlj'k;\\,/nm.\t ";
     for (NSUInteger i = 0; i < keys.length; i++) {
         NSString* c = [keys substringWithRange:NSMakeRange(i, 1)];
         BOOL shift = ![c.lowercaseString isEqualToString:c];
@@ -49,7 +52,7 @@ void typingLog(id, NSString*) {}
         if (ch == '<') c = @"\x7f";
         NSEvent* e = [NSEvent keyEventWithType:NSEventTypeKeyDown location:NSZeroPoint modifierFlags:shift ? NSEventModifierFlagShift : 0
             timestamp:0 windowNumber:0 context:nil characters:c charactersIgnoringModifiers:c isARepeat:NO keyCode:code];
-        if (handleKey(e, self)) continue;
+        if (typingKey(self, e, self)) continue;
         if (ch != '<') [self insertText:c replacementRange:NSMakeRange(NSNotFound, 0)];
         else if (_sel.length) [self insertText:@"" replacementRange:_sel];
         else if (_sel.location) { [self remember]; [_text deleteCharactersInRange:NSMakeRange(_sel.location - 1, 1)]; _sel.location--; }
@@ -70,7 +73,7 @@ int main() {
         NSArray* cases = @[@[@"tieengs vieejt ", @"tiếng việt "], @[@"Ddawsk Lawsk ", @"Đắk Lắk "], @[@"nguwowif, ddi. ", @"người, đi. "],
                            @[@"ass ", @"as "], @[@"ddawks ", @"đăks "], @[@"hoaf<< ", @"h "], @[@"toi<<<<<vieet ", @"viêt "], @[@"ko ", @"không "], @[@"a1b2 ", @"a1b2 "]];
         for (NSArray* c in cases) {
-            resetTyping();
+            typingBegin(nil, nil);
             FakeClient* k = [FakeClient new];
             k.access = access.boolValue;
             [k type:c[0]];
@@ -78,20 +81,20 @@ int main() {
         }
     }
     // the user clicks elsewhere mid-word: never overwrite text we didn't type
-    resetTyping();
+    typingBegin(nil, nil);
     FakeClient* k = [FakeClient new];
     [k.text setString:@"xyz "]; k.sel = NSMakeRange(4, 0);
     [k type:@"tie"]; k.sel = NSMakeRange(2, 0); [k type:@"e"];
     expect(@"moved caret", k.text, @"xyez tie");
     // inline autocomplete: the suggestion after the caret is replaced, as if typed over
-    resetTyping();
+    typingBegin(nil, nil);
     k = [FakeClient new];
     [k type:@"vie"]; [k.text appendString:@"w.com"]; k.sel = NSMakeRange(3, 5); [k type:@"e"];
     expect(@"autocomplete", k.text, @"viê");
     // fast typing into an app that reports its text late (Electron)
     for (NSUInteger lag = 0; lag <= 3; lag++)
         for (NSArray* c in @[@[@"thiss ", @"this "], @[@"tieengs vieejt ", @"tiếng việt "], @[@"nguwowif ", @"người "], @[@"hoaf<<oas ", @"hóa "]]) {
-            resetTyping();
+            typingBegin(nil, nil);
             FakeClient* late = [FakeClient new];
             late.lag = lag;
             [late type:c[0]];
@@ -99,12 +102,42 @@ int main() {
         }
     for (NSUInteger lag = 0; lag <= 2; lag++)
         for (NSArray* c in @[@[@"xin go noww", @"xin go now"], @[@"xem all thiss", @"xem all this"], @[@"an tieengs ", @"an tiếng "]]) {
-            resetTyping();
+            typingBegin(nil, nil);
             FakeClient* web = [FakeClient new];
             web.lag = lag; web.nbsp = YES;
             [web type:c[0]];
             expect([NSString stringWithFormat:@"nbsp lag %lu %@", (unsigned long)lag, c[0]], [web.text stringByReplacingOccurrencesOfString:@"\u00a0" withString:@" "], c[1]);
         }
+    // each typing style, on QWERTY and on Dvorak
+    for (NSNumber* dvorak in @[@NO, @YES])
+        for (NSNumber* access in @[@YES, @NO])
+            for (NSArray* c in @[@[@(vTelex), @"tieengs vieejt wng ", @"tiếng việt ưng "], @[@(vVNI), @"tie61ng vie65t d9a81k 12 ", @"tiếng việt đắk 12 "],
+                                 @[@(vSimpleTelex1), @"tieengs vieejt ddawsk nguwowif w [ ", @"tiếng việt đắk người w [ "],
+                                 @[@(vSimpleTelex2), @"tieengs vieejt ddawsk nguwowif [ ", @"tiếng việt đắk người [ "]]) {
+                FakeClient* f = [FakeClient new];
+                f.dvorak = dvorak.boolValue; f.access = access.boolValue;
+                typingSetStyle([c[0] intValue]);
+                [f type:c[1]];
+                expect([NSString stringWithFormat:@"style %@ dvorak %@ access %@", c[0], dvorak, access], f.text, c[2]);
+            }
+    typingSetStyle(vTelex);
+
+    // two fields: the old one's late goodbye must not disturb the new one, and no typed text is lost
+    for (NSNumber* access in @[@YES, @NO]) {
+        FakeClient *a = [FakeClient new], *b = [FakeClient new];
+        a.access = b.access = access.boolValue;
+        typingBegin(a, a); [a type:@"vie"];
+        typingBegin(b, b); [b type:@"vie"];
+        typingEnd(a);
+        [b type:@"ejt e"]; [a type:@" to"]; // b is still mid-word
+        typingEnd(b);
+        [a type:@"i "];
+        expect(@"two fields, old", a.text, @"vie toi ");
+        expect(@"two fields, new", b.text, @"việt e");
+        [a type:@"vie"]; typingSetStyle(vVNI); [a type:@"e6 "]; typingSetStyle(vTelex);
+        expect(@"style changed mid-word", a.text, @"vie toi vieê ");
+    }
+
     // random typing: an app that reports late must end up with the same text as one that doesn't
     srand(1);
     for (int n = 0; n < 3000; n++) {
@@ -112,7 +145,7 @@ int main() {
         for (int i = rand() % 14 + 2; i > 0; i--) [keys appendFormat:@"%c", "aaeooouuwwdsfjhntgi  <<"[rand() % 23]];
         NSString* want = nil;
         for (NSUInteger lag = 0; lag <= 3; lag++) {
-            resetTyping();
+            typingBegin(nil, nil);
             FakeClient* c = [FakeClient new];
             c.lag = lag;
             [c type:keys];

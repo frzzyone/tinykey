@@ -35,7 +35,7 @@ static NSString* why;        // last refusal, numbers only: never typed text
 
 static NSString* str(const std::u16string& s) { return [NSString stringWithCharacters:(const unichar*)s.data() length:s.size()]; }
 
-void resetTyping() {
+static void resetTyping() {
     vKeyHandleEvent(vKeyEvent::Mouse, vKeyEventState::MouseDown, 0);
     tail.clear();
     past.clear();
@@ -46,7 +46,7 @@ void resetTyping() {
 static void showMarked(id client) {
     [client setMarkedText:str(tail) selectionRange:NSMakeRange(tail.size(), 0) replacementRange:NSMakeRange(NSNotFound, NSNotFound)];
 }
-void commitMarked(id client) {
+static void commitMarked(id client) {
     if (mode == Marked && !tail.empty())
         [client insertText:str(tail) replacementRange:NSMakeRange(NSNotFound, NSNotFound)];
 }
@@ -110,7 +110,7 @@ static BOOL replaceDirect(id client, size_t del, const std::u16string& ins) {
     return YES;
 }
 
-BOOL handleKey(NSEvent* event, id client) {
+static BOOL handleKey(NSEvent* event, id client) {
     const NSEventModifierFlags f = event.modifierFlags;
     if (f & (NSEventModifierFlagCommand | NSEventModifierFlagControl)) { // shortcut, not text
         commitMarked(client);
@@ -197,4 +197,32 @@ BOOL handleKey(NSEvent* event, id client) {
     commitMarked(client);
     resetTyping();
     return !passKey;
+}
+
+static __weak id owner;
+static id field; // the owner's client, so that a word still being composed isn't lost on a switch
+
+static void finish() {
+    commitMarked(field);
+    resetTyping();
+}
+void typingBegin(id newOwner, id client) {
+    finish();
+    owner = newOwner;
+    field = client;
+}
+BOOL typingKey(id from, NSEvent* event, id client) {
+    if (from != owner) typingBegin(from, client);
+    field = client;
+    return handleKey(event, client);
+}
+void typingEnd(id from) {
+    if (from != owner) return;
+    finish();
+    owner = field = nil;
+}
+void typingSetStyle(int inputType) {
+    if (inputType == vInputType) return;
+    finish();
+    vInputType = inputType;
 }
