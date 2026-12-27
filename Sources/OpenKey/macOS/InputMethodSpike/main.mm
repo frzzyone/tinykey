@@ -79,7 +79,9 @@ static unichar decode(Uint32 c) {
 static BOOL textBefore(id client, NSUInteger at, const std::u16string& want) {
     if (want.empty()) return YES;
     if (at < want.size()) return NO;
-    return [[client attributedSubstringFromRange:NSMakeRange(at - want.size(), want.size())].string isEqualToString:str(want)];
+    NSString* got = [client attributedSubstringFromRange:NSMakeRange(at - want.size(), want.size())].string;
+    // web editors may store a typed space as U+00A0
+    return [[got stringByReplacingOccurrencesOfString:@"\u00a0" withString:@" "] isEqualToString:str(want)];
 }
 static std::u16string last(const std::u16string& s, size_t n) { return s.substr(s.size() - MIN(n, s.size())); }
 
@@ -106,6 +108,10 @@ static BOOL replaceDirect(id client, size_t del, const std::u16string& ins) {
     const NSInteger at = sel.location == NSNotFound || tail.size() < del ? -1 : trueCaret(client, sel, del, &late);
     if (at < (NSInteger)del) {
         why = [NSString stringWithFormat:@"drift=%ld selected=%lu", caret < 0 || sel.location == NSNotFound ? 0L : (long)sel.location - (long)caret, (unsigned long)sel.length];
+        if (sel.location != NSNotFound)
+            for (const Past& p : past) // age in ms and how many trailing characters agree
+                for (size_t n = MIN(p.tail.size(), (size_t)8); n > 0; n--)
+                    if (textBefore(client, sel.location, last(p.tail, n))) { why = [why stringByAppendingFormat:@" [%.0fms %zu]", (now() - p.left) * 1000, n]; break; }
         return NO;
     }
     if (late) note(client, @"late");
@@ -231,6 +237,7 @@ static BOOL handleKey(NSEvent* event, id client) {
 @property BOOL access;
 @property NSUInteger lag; // reads answer with the state this many edits ago
 @property NSMutableArray* past;
+@property BOOL nbsp; // stores spaces as U+00A0, like some web editors
 @end
 @implementation FakeClient
 - (instancetype)init { self = [super init]; _text = [NSMutableString new]; _marked = NSMakeRange(NSNotFound, 0); _access = YES; _past = [NSMutableArray new]; return self; }
@@ -244,6 +251,7 @@ static BOOL handleKey(NSEvent* event, id client) {
     return NSMaxRange(r) <= t.length ? [[NSAttributedString alloc] initWithString:[t substringWithRange:r]] : nil;
 }
 - (void)insertText:(id)s replacementRange:(NSRange)r {
+    if (_nbsp) s = [s stringByReplacingOccurrencesOfString:@" " withString:@"\u00a0"];
     [self remember];
     if (!_access || r.location == NSNotFound) r = _marked.location != NSNotFound ? _marked : _sel; // like a real app without document access
     [_text replaceCharactersInRange:r withString:s];
@@ -311,6 +319,14 @@ static int selfCheck() {
             late.lag = lag;
             [late type:c[0]];
             expect([NSString stringWithFormat:@"lag %lu %@", (unsigned long)lag, c[0]], late.text, c[1]);
+        }
+    for (NSUInteger lag = 0; lag <= 2; lag++)
+        for (NSArray* c in @[@[@"xin go noww", @"xin go now"], @[@"xem all thiss", @"xem all this"], @[@"an tieengs ", @"an tiếng "]]) {
+            resetTyping();
+            FakeClient* web = [FakeClient new];
+            web.lag = lag; web.nbsp = YES;
+            [web type:c[0]];
+            expect([NSString stringWithFormat:@"nbsp lag %lu %@", (unsigned long)lag, c[0]], [web.text stringByReplacingOccurrencesOfString:@"\u00a0" withString:@" "], c[1]);
         }
     puts(bad ? "SpikeCheck FAILED" : "SpikeCheck OK");
     return bad != 0;
