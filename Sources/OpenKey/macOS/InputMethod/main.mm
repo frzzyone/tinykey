@@ -73,8 +73,8 @@ static int registerSource() {
     NSString* bundle = NSBundle.mainBundle.bundleIdentifier;
     NSArray* (^list)() = ^{ return (NSArray*)CFBridgingRelease(TISCreateInputSourceList((__bridge CFDictionaryRef)@{(__bridge id)kTISPropertyBundleID: bundle}, true)); };
     NSArray* sources = list();
-    BOOL first = YES;
-    for (id s in sources) if (![sourceID(s) isEqualToString:bundle] && isOn(s)) first = NO;
+    BOOL first = YES; // registering alone turns on the default style, but not the app's own entry
+    for (id s in sources) if ([sourceID(s) isEqualToString:bundle] && isOn(s)) first = NO;
     if (first) {
         NSString* style = kStyles[MIN(MAX([settings2x()[@"InputType"] intValue], 0), 3)];
         for (id s in sources) if ([sourceID(s) isEqualToString:bundle]) TISEnableInputSource((__bridge TISInputSourceRef)s);
