@@ -118,8 +118,14 @@ extern "C" {
     BOOL isSpotlightVisible() {
         NSArray *windows = CFBridgingRelease(CGWindowListCopyWindowInfo(kCGWindowListOptionOnScreenOnly | kCGWindowListExcludeDesktopElements,
                                                                         kCGNullWindowID));
+        // macOS 27: the Spotlight panel belongs to Siri AI, whose ordinary window (layer 0) doesn't count
+        pid_t siri = [NSRunningApplication runningApplicationsWithBundleIdentifier:@"com.apple.campo"].firstObject.processIdentifier;
         for (NSDictionary *window in windows) {
             if ([[window objectForKey:(__bridge NSString *)kCGWindowOwnerName] isEqualToString:@"Spotlight"]) {
+                return true;
+            }
+            if (siri > 0 && [window[(__bridge NSString *)kCGWindowOwnerPID] intValue] == siri &&
+                [window[(__bridge NSString *)kCGWindowLayer] intValue] != 0) {
                 return true;
             }
         }
