@@ -5,7 +5,7 @@ let size = CGSize(width: 22, height: 16)
 var box = CGRect(origin: .zero, size: size)
 let c = CGContext(URL(fileURLWithPath: CommandLine.arguments[1]) as CFURL, mediaBox: &box, nil)!
 let line = CTLineCreateWithAttributedString(NSAttributedString(string: "VI",
-    attributes: [.font: NSFont.systemFont(ofSize: 11, weight: .bold)]))
+    attributes: [.font: NSFont.systemFont(ofSize: 11.35, weight: .semibold)]))
 let path = CGMutablePath()
 path.addRoundedRect(in: box, cornerWidth: 4, cornerHeight: 4)
 let text = CGMutablePath()
@@ -19,7 +19,8 @@ for run in CTLineGetGlyphRuns(line) as! [CTRun] {
     }
 }
 let b = text.boundingBoxOfPath
-path.addPath(text, transform: .init(translationX: box.midX - b.midX, y: box.midY - b.midY))
+// size and position measured from Apple's Simple Telex badge
+path.addPath(text, transform: .init(translationX: 10.53 - b.midX, y: box.midY - b.midY))
 c.beginPDFPage(nil)
 c.addPath(path)
 c.fillPath(using: .evenOdd)
