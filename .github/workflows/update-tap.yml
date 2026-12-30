@@ -12,6 +12,8 @@ permissions:
 
 jobs:
   cask:
+    # the cask is Tinykey 2: no betas, and no Tinykey 3 even after its beta
+    if: ${{ !github.event.release.prerelease && !startsWith(github.event.release.tag_name, 'v3.') }}
     runs-on: ubuntu-latest
     steps:
       - name: Download release zip
