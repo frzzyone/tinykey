@@ -2,43 +2,33 @@
 # Builds Tinykey for download and attaches Tinykey.zip to a DRAFT GitHub release vX.Y.Z.
 # Download and test it, then press "Publish release": update-tap.yml then updates the Homebrew cask.
 #
-# Signing uses the account's cloud-managed Developer ID certificate through Xcode, so none is
-# installed and this runs on a Mac signed in to the team in Xcode, not in CI.
-# Notarizes with the "tinyfin" notarytool profile (same Apple account); to make one:
-#   xcrun notarytool store-credentials tinyfin --apple-id <Apple ID> --team-id Y9NZ58HM2S
+# Works on a locked Mac and without an Apple login in Xcode. Needs a Developer ID Application certificate
+# and an App Store Connect API key for the notarization:
+#   API_KEY=<AuthKey_….p8> API_KEY_ID=… API_ISSUER=… scripts/release.sh
+# If the certificate is in a keychain of its own, unlock that first and name it with KEYCHAIN=…
 # Before running: bump MARKETING_VERSION and CURRENT_PROJECT_VERSION. Safe to re-run.
 set -euo pipefail
+: "${API_KEY:?}" "${API_KEY_ID:?}" "${API_ISSUER:?}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
 PROJECT="$ROOT/Sources/OpenKey/macOS/OpenKey.xcodeproj"
 REPO=frzzyone/tinykey
-PROFILE="${NOTARY_PROFILE:-tinyfin}"
 WORK="$ROOT/build/release.noindex"   # *.noindex: keeps the app copies out of Spotlight
 rm -rf "$WORK" && mkdir -p "$WORK"
 
-xcodebuild archive -project "$PROJECT" -scheme OpenKey -configuration Release \
+# Xcode's own settings stay out of reach: on a locked Mac xcodebuild can't read the Apple login in them and drops it.
+CFFIXED_USER_HOME="$WORK/home" xcodebuild archive -project "$PROJECT" -scheme OpenKey -configuration Release \
   -destination 'generic/platform=macOS' -archivePath "$WORK/Tinykey.xcarchive" \
-  -derivedDataPath "$WORK/DerivedData" CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO \
-  -allowProvisioningUpdates -quiet
+  -derivedDataPath "$WORK/DerivedData" CODE_SIGNING_ALLOWED=NO HOME="$HOME" -quiet
 
-cat > "$WORK/export.plist" <<EOF
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0"><dict>
-  <key>method</key><string>developer-id</string>
-  <key>destination</key><string>export</string>
-  <key>signingStyle</key><string>automatic</string>
-  <key>teamID</key><string>Y9NZ58HM2S</string>
-</dict></plist>
-EOF
-xcodebuild -exportArchive -archivePath "$WORK/Tinykey.xcarchive" -exportOptionsPlist "$WORK/export.plist" \
-  -exportPath "$WORK/export" -allowProvisioningUpdates -quiet
-APP="$WORK/export/Tinykey.app"
+APP="$WORK/Tinykey.app"
+ditto "$WORK/Tinykey.xcarchive/Products/Applications/Tinykey.app" "$APP"
+codesign --force --options runtime --timestamp ${KEYCHAIN:+--keychain "$KEYCHAIN"} --sign "Developer ID Application" "$APP"
 VERSION="$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$APP/Contents/Info.plist")"
 TAG="v$VERSION"
 
 ditto -c -k --keepParent "$APP" "$WORK/notarize.zip"
-xcrun notarytool submit "$WORK/notarize.zip" --keychain-profile "$PROFILE" --wait
+xcrun notarytool submit "$WORK/notarize.zip" --key "$API_KEY" --key-id "$API_KEY_ID" --issuer "$API_ISSUER" --wait
 xcrun stapler staple "$APP"
 spctl -a -vv "$APP"
 ZIP="$WORK/Tinykey.zip"
